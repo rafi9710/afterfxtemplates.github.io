@@ -1731,7 +1731,7 @@ function buildCardHTML(v, idPrefix){
         ${vLang(v)?`<div class="vlang">${LANG_LABEL[vLang(v)]}</div>`:''}
         <div class="vmeta">${co
           ? `<span class="vprice" style="font-size:13px;">Customize Only</span><span style="font-size:10px;color:var(--mt)">Personalized Service</span>`
-          : `<div><div class="vpb"><span class="vprice">₹${v.price}</span><span class="vpb-per">/ project file</span></div><div class="vpb-not">Not the cost of making your video</div></div>`}</div>
+          : `<div><div class="vpb"><span class="vprice">₹${v.price}</span><span class="vpb-per">/ project file</span></div><div class="vpb-not">Not the making cost</div></div>`}</div>
         ${co?'':`<button class="customlink" onclick="customizeWA('${v.title.replace(/'/g,"\\'")}','${v.url}')">🎬 Don't have After Effects? Get a ready-made video →</button>`}
         <div class="vacts">
           ${co
