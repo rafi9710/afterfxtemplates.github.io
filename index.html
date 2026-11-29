@@ -2110,6 +2110,42 @@ function onTc(v){
    we make the customer LOOK at it once, big, before any money moves.
    Resolves to the confirmed email, or null if they chose to edit it.
    ========================================================================== */
+/* ---- 3-tick buyer consent (added 2026-11-29) ----
+   Shown inside the email popup. The ticked text + time travel with the order (Razorpay notes + Make payload)
+   as proof if a buyer later says "I thought it was a video". Change CONSENT_VERSION whenever the wording changes. */
+const CONSENT_VERSION = 'v1';
+const CONSENT_TICKS = [
+  ['It is a project file, not a video', 'I am buying an editable After Effects project file. It is NOT a ready-made video.'],
+  ['I have After Effects', 'I have Adobe After Effects (CC 2020 or newer) and know how to edit it — or someone will edit it for me.'],
+  ['No refunds on downloads', 'Digital files cannot be returned, so there is no refund once the download links are sent.']
+];
+let lastConsent = '';
+(function(){
+  const st = document.createElement('style');
+  st.textContent = `
+#emCard .cs-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px;text-align:left}
+#emCard .cs-head strong{font-family:'Cinzel',serif;font-size:13px;color:var(--tx)}
+#emCard .cs-cnt{font-size:12px;font-weight:700;color:#e8b339;white-space:nowrap}
+#emCard .cs-cnt.ok{color:#3DBD72}
+#emCard .cs-tick{display:flex;gap:11px;align-items:flex-start;text-align:left;background:var(--bg3);border:1px solid var(--gb);border-radius:10px;padding:10px 11px;margin-bottom:7px;cursor:pointer;transition:border-color .2s,background .2s}
+#emCard .cs-tick:hover{border-color:var(--gbh)}
+#emCard .cs-in{position:absolute;opacity:0;pointer-events:none}
+#emCard .cs-box{flex:0 0 21px;height:21px;border-radius:6px;border:1.5px solid var(--gbh);display:flex;align-items:center;justify-content:center;margin-top:1px;transition:.2s}
+#emCard .cs-box svg{width:13px;height:13px;opacity:0;transform:scale(.5);transition:.2s}
+#emCard .cs-in:checked~.cs-box{background:#3DBD72;border-color:#3DBD72}
+#emCard .cs-in:checked~.cs-box svg{opacity:1;transform:none}
+#emCard .cs-in:focus-visible~.cs-box{outline:2px solid var(--gold);outline-offset:2px}
+#emCard .cs-tick:has(.cs-in:checked){border-color:rgba(61,189,114,.5);background:rgba(61,189,114,.06)}
+#emCard .cs-txt{font-size:12.5px;color:var(--mt);line-height:1.45}
+#emCard .cs-txt b{display:block;font-size:13.5px;color:var(--tx);margin-bottom:1px}
+#emCard .cs-in:checked~.cs-txt b{color:#3DBD72}
+#emCard .cs-wa{font-size:12px;color:var(--mt);text-align:left;margin:4px 0 14px;padding:9px 11px;border:1px dashed var(--gb);border-radius:9px;line-height:1.5}
+#emCard .cs-wa a{color:#3DBD72;font-weight:700;text-decoration:none}
+#emYes:disabled{background:var(--bg4)!important;color:var(--mt2)!important;cursor:not-allowed!important}
+#emOv{overflow-y:auto}#emCard{margin:auto}`;
+  document.head.appendChild(st);
+})();
+
 function confirmEmailBeforePay(email, total){
   return new Promise(resolve => {
     const old = document.getElementById('emOv');
@@ -2128,7 +2164,11 @@ function confirmEmailBeforePay(email, total){
         </div>
         <p style="color:var(--mt2);font-size:11px;margin:0 0 18px;">Read it letter by letter — is it spelled correctly?</p>
 
-        <button id="emYes" style="width:100%;background:linear-gradient(135deg,#C9A84C,#a6852f);color:#0a0a12;border:none;padding:13px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:9px;">✓ Yes, it's correct — Pay ₹${total.toLocaleString('en-IN')}</button>
+        <div class="cs-head"><strong>Before you pay, please confirm</strong><span class="cs-cnt" id="csCnt">0 / 3</span></div>
+        ${CONSENT_TICKS.map((t,i)=>`<label class="cs-tick"><input type="checkbox" class="cs-in" data-i="${i}"><span class="cs-box"><svg viewBox="0 0 24 24" fill="none" stroke="#0a0a12" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cs-txt"><b>${t[0]}</b><span>${t[1]}</span></span></label>`).join('')}
+        <p class="cs-wa">Don't have After Effects? We can make the video for you —<br><a href="https://wa.me/918971738710?text=${encodeURIComponent('Hi, I don\'t have After Effects. I want a ready-made invitation video')}" target="_blank" rel="noopener">Order a ready-made video on WhatsApp ↗</a></p>
+
+        <button id="emYes" disabled style="width:100%;background:linear-gradient(135deg,#C9A84C,#a6852f);color:#0a0a12;border:none;padding:13px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;margin-bottom:9px;">Tick all 3 boxes to continue</button>
         <button id="emNo" style="width:100%;background:transparent;color:var(--mt);border:1px solid var(--gb);padding:11px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;">✏️ No, let me fix it</button>
       </div>
     </div>`;
@@ -2148,7 +2188,21 @@ function confirmEmailBeforePay(email, total){
     };
     const onKey = (e) => { if(e.key === 'Escape') done(null); };
 
-    document.getElementById('emYes').onclick = () => done(email);
+    /* 3-tick consent gate: Pay stays disabled until all 3 are ticked; ticks reset every time the popup opens */
+    const csIns = [...card.querySelectorAll('.cs-in')], yesBtn = document.getElementById('emYes'), csCnt = document.getElementById('csCnt');
+    const payLabel = "✓ Yes, all correct — Pay ₹" + total.toLocaleString('en-IN');
+    const csUpdate = () => {
+      const n = csIns.filter(c => c.checked).length;
+      csCnt.textContent = n + ' / 3'; csCnt.classList.toggle('ok', n === CONSENT_TICKS.length);
+      yesBtn.disabled = n < CONSENT_TICKS.length;
+      yesBtn.textContent = yesBtn.disabled ? 'Tick all 3 boxes to continue' : payLabel;
+    };
+    csIns.forEach(c => c.addEventListener('change', csUpdate)); csUpdate();
+    yesBtn.onclick = () => {
+      if (yesBtn.disabled) return;
+      lastConsent = CONSENT_VERSION + ' · 3/3 · ' + new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }) + ' IST';
+      done(email);
+    };
     document.getElementById('emNo').onclick  = () => done(null);
     ov.onclick = (e) => { if(e.target === ov) done(null); };   // click outside = edit
     document.addEventListener('keydown', onKey);
@@ -2209,7 +2263,7 @@ async function checkout(){
         currency:'INR',
         receipt: oid,
         items: cart.map(function(c){ return {id:c.id, qty:c.qty}; }),  // server re-prices from THIS
-        notes:{ order_id:oid, customer_email:email, customer_name:name, template_ids:ids, templates:readable.slice(0,240), qty:String(q), total:String(total) }
+        notes:{ order_id:oid, customer_email:email, customer_name:name, template_ids:ids, templates:readable.slice(0,240), qty:String(q), total:String(total), consent:lastConsent }
       })
     });
     const data=await resp.json();
@@ -2236,7 +2290,7 @@ async function checkout(){
       image:"https://afterfxtemplates.com/logo.png",
       prefill:{ name:name, email:email },
       theme:{ color:"#C9A84C" },
-      handler: function(r){ verifyPayment(r, {oid,name,email,ids,readable,q,total:payTotal}); }
+      handler: function(r){ verifyPayment(r, {oid,name,email,ids,readable,q,total:payTotal,consent:lastConsent}); }
     };
     const rzp=new Razorpay(options);
     rzp.on('payment.failed', function(resp){
