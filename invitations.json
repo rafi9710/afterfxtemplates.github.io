@@ -131,7 +131,17 @@
     "Our Story collage",
     "Event cards",
     "Vows & venue map"
-   ]
+   ],
+   "watch": true
+  },
+  {
+   "name": "New design",
+   "sub": "Tradistional Wedding invitation",
+   "faith": "hindu",
+   "badge": "New",
+   "url": "https://invites.afterfxtemplates.com/royalmandir/",
+   "feats": [],
+   "watch": true
   }
  ]
 }
