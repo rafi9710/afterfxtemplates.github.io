@@ -620,6 +620,19 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .tm-opt-btn.buy.done{background:var(--bg4);color:var(--green);cursor:default;}
 .tm-opt-btn.wa{background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;}
 .tm-opt-btn.wa:hover{filter:brightness(1.08);}
+.okdl{text-align:left;background:rgba(201,168,76,.07);border:1px solid var(--gold);border-radius:10px;padding:12px;margin-bottom:16px}
+.okdl-h{color:var(--gold);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.okdl-wait{color:var(--mt);font-size:12.5px;line-height:1.5;display:flex;align-items:center;gap:8px}
+.okdl-spin{width:14px;height:14px;border:2px solid var(--gb);border-top-color:var(--gold);border-radius:50%;animation:okspin .8s linear infinite;flex:none}
+@keyframes okspin{to{transform:rotate(360deg)}}
+.okdl-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--gb)}
+.okdl-row:first-child{border-top:0}
+.okdl-row img{width:62px;height:38px;object-fit:cover;border-radius:5px;flex:none}
+.okdl-t{flex:1;min-width:0}.okdl-t b{display:block;color:var(--tx);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.okdl-t span{color:var(--mt);font-size:11px}
+.okdl-b{flex:none;background:linear-gradient(135deg,#C9A84C,#a6852f);color:#0a0a12;font-weight:700;font-size:12px;padding:9px 12px;border-radius:7px;text-decoration:none}
+.okdl-m{flex:none;color:var(--mt);font-size:11px}
+.okdl-tip{color:var(--mt);font-size:11px;line-height:1.5;margin:8px 0 0}
+
 #qfOv{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
 #qfOv.on{display:flex}
 #qfCard{position:relative;width:100%;max-width:420px;margin:auto;background:var(--bg2);border:1px solid var(--gbh);border-radius:14px;padding:22px 20px 20px;color:var(--tx);box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -2429,9 +2442,10 @@ async function verifyPayment(r, o){
       }catch(e){ console.warn('[ga4] purchase event skipped', e); }
       // ----------------------------------------------------------
       // verified — backend ne Make trigger kar diya (delivery email jayega)
+      const boughtItems=(Array.isArray(cart)?cart:[]).map(c=>({id:String(c.id||''),title:String(c.title||'Template'),thumb:c.thumb||''}));
       cart=[];tcAccepted=false;saveCart();updateCount();closeCart();renderGrid();
-      showToast('✓ Payment successful! Check your email shortly.');
-      showPaySuccess(o, r.razorpay_payment_id);
+      showToast('✓ Payment successful! Your downloads are ready below.');
+      showPaySuccess(o, r.razorpay_payment_id, boughtItems);
       try{ if(typeof afxPushTagBought==='function') afxPushTagBought(); }catch(e){}
     }else{
       showToast('Payment could not be verified. Contact support with your Order ID.');
@@ -2443,13 +2457,13 @@ async function verifyPayment(r, o){
   }
 }
 
-function showPaySuccess(o, paymentId){
+function showPaySuccess(o, paymentId, bought){
   const wa='https://wa.me/918971738710?text='+encodeURIComponent('Hi AfterFX Templates! My Order ID is '+o.oid+'. I paid but want to check / correct my email ('+o.email+') for the download links.');
   const rate='https://wa.me/918971738710?text='+encodeURIComponent('Hi AfterFX Templates! I want to share my feedback / rating for my order '+o.oid+': ');
   const html=`
-  <div id="okOv" style="position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden;">
+  <div id="okOv" style="position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;">
     <canvas id="okCfx" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
-    <div id="okCard" style="position:relative;z-index:2;max-width:380px;width:100%;background:var(--bg2);border:1px solid var(--gb);border-radius:14px;padding:30px 26px;text-align:center;font-family:'DM Sans',sans-serif;opacity:0;transform:scale(.86) translateY(14px);">
+    <div id="okCard" style="position:relative;z-index:2;max-width:390px;width:100%;margin:auto;background:var(--bg2);border:1px solid var(--gb);border-radius:14px;padding:30px 26px;text-align:center;font-family:'DM Sans',sans-serif;opacity:0;transform:scale(.86) translateY(14px);">
       <svg viewBox="0 0 80 80" style="width:74px;height:74px;margin:0 auto 8px;display:block;">
         <circle id="okRing" cx="40" cy="40" r="34" fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="214" stroke-dashoffset="214" transform="rotate(-90 40 40)"></circle>
         <path id="okTick" d="M25 41 L36 52 L56 30" fill="none" stroke="var(--gold)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="52" stroke-dashoffset="52"></path>
@@ -2459,7 +2473,10 @@ function showPaySuccess(o, paymentId){
         <p style="color:var(--mt);font-size:12px;margin:0 0 18px;">Order ID: ${o.oid}</p>
       </div>
       <div class="okstg" style="opacity:0;transform:translateY(8px);">
-        <p style="color:var(--tx);font-size:13px;line-height:1.6;margin:0 0 6px;">Your download links have been sent to:</p>
+        <div id="okDl" class="okdl"><div class="okdl-h">⬇ Your downloads</div><div id="okDlList" class="okdl-wait"><span class="okdl-spin"></span>Preparing your download links…</div></div>
+      </div>
+      <div class="okstg" style="opacity:0;transform:translateY(8px);">
+        <p style="color:var(--tx);font-size:13px;line-height:1.6;margin:0 0 6px;">A copy of your download links is also emailed to:</p>
         <p style="color:var(--gold);font-size:15px;font-weight:700;word-break:break-all;margin:0 0 4px;">${o.email}</p>
         <p style="color:var(--mt);font-size:11.5px;margin:0 0 18px;">(Arrives in ~1 min — check Spam / Promotions too)</p>
       </div>
@@ -2490,6 +2507,42 @@ function showPaySuccess(o, paymentId){
   d.innerHTML=html;
   document.body.appendChild(d.firstElementChild);
   playPaySuccessAnim();
+  okLoadLinks(o.oid, paymentId, bought||[]);
+}
+
+/* Instant download links on the success screen.
+   Make (scenario "Integration Webhooks") saves order_id → payment_id + "id|driveLink;…" in the data store
+   "AFX order links" right after payment; the "order download links" webhook hands them back only when the
+   payment id matches. Email stays as the backup. */
+const ORDER_LINKS_HOOK='https://hook.us2.make.com/odiung5rvkn9mdw5g3rgohtkcvgpvv6r';
+function okLoadLinks(oid, pid, bought){
+  const box=document.getElementById('okDlList'); if(!box||!oid||!pid) return;
+  const esc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let tries=0;
+  const render=map=>{
+    const list=(bought.length?bought:Object.keys(map).map(id=>({id,title:'Template',thumb:''})));
+    box.className='';
+    box.innerHTML=list.map(it=>{
+      const v=(typeof videos!=='undefined'&&Array.isArray(videos))?videos.find(x=>String(x.id)===String(it.id)):null;
+      const t=it.title||(v&&v.title)||'Template', th=it.thumb||(v&&v.thumb)||'', link=map[it.id]||'';
+      const safe=/^https:\/\/(drive|docs)\.google\.com\//.test(link)?link:'';
+      return `<div class="okdl-row">${th?`<img src="${esc(th)}" alt="">`:''}<div class="okdl-t"><b>${esc(t)}</b><span>After Effects project</span></div>${safe?`<a class="okdl-b" href="${esc(safe)}" target="_blank" rel="noopener" onclick="if(typeof gtag==='function'){try{gtag('event','success_download')}catch(e){}}">⬇ Download</a>`:`<span class="okdl-m">Sent by email</span>`}</div>`;
+    }).join('')+'<p class="okdl-tip">Tap Download and save the file now. The same links are in your email too.</p>';
+  };
+  const giveUp=()=>{ box.className='okdl-wait'; box.innerHTML='Your links are on the way to your email (check Spam / Promotions too).'; };
+  const ask=()=>{
+    tries++;
+    fetch(ORDER_LINKS_HOOK+'?order_id='+encodeURIComponent(oid)+'&payment_id='+encodeURIComponent(pid),{cache:'no-store'})
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{
+        const raw=d&&typeof d.items==='string'?d.items:'';
+        const map={}; raw.split(';').forEach(p=>{ const i=p.indexOf('|'); if(i>0) map[p.slice(0,i).trim()]=p.slice(i+1).trim(); });
+        if(Object.values(map).some(Boolean)) return render(map);
+        if(tries<10) setTimeout(ask,3000); else giveUp();
+      })
+      .catch(()=>{ if(tries<10) setTimeout(ask,3000); else giveUp(); });
+  };
+  setTimeout(ask,2500);
 }
 
 function closePaySuccess(){
