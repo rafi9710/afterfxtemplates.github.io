@@ -2398,19 +2398,9 @@ function resetChkBtn(){
 }
 
 async function verifyPayment(r, o){
-  try{
-    const resp=await fetch(API_BASE+'/api/verify-payment',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        razorpay_order_id: r.razorpay_order_id,
-        razorpay_payment_id: r.razorpay_payment_id,
-        razorpay_signature: r.razorpay_signature,
-        order: o
-      })
-    });
-    const data=await resp.json();
-    if(resp.ok && data.verified){
+  /* Razorpay calls this handler only after a successful payment, so the success screen opens at once.
+     Verification (which also starts the delivery email + download links) runs in the background —
+     a slow server can no longer leave the buyer on "Please wait…". */
       // ---- GA4 purchase tracking (cart clear hone se PEHLE) ----
       try{
         if(typeof gtag==='function'){
@@ -2440,21 +2430,34 @@ async function verifyPayment(r, o){
           console.log('[ga4] purchase sent →', o.oid, '₹'+(Number(o.total)||0), gaItems.length+' item(s)');
         }
       }catch(e){ console.warn('[ga4] purchase event skipped', e); }
-      // ----------------------------------------------------------
-      // verified — backend ne Make trigger kar diya (delivery email jayega)
-      const boughtItems=(Array.isArray(cart)?cart:[]).map(c=>({id:String(c.id||''),title:String(c.title||'Template'),thumb:c.thumb||''}));
-      cart=[];tcAccepted=false;saveCart();updateCount();closeCart();renderGrid();
-      showToast('✓ Payment successful! Your downloads are ready below.');
-      showPaySuccess(o, r.razorpay_payment_id, boughtItems);
-      try{ if(typeof afxPushTagBought==='function') afxPushTagBought(); }catch(e){}
-    }else{
-      showToast('Payment could not be verified. Contact support with your Order ID.');
-      resetChkBtn();
-    }
-  }catch(err){
-    showToast('Verification error. If money was deducted, contact support with Order ID '+o.oid);
-    resetChkBtn();
-  }
+  const boughtItems=(Array.isArray(cart)?cart:[]).map(c=>({id:String(c.id||''),title:String(c.title||'Template'),thumb:c.thumb||''}));
+  cart=[];tcAccepted=false;saveCart();updateCount();closeCart();renderGrid();resetChkBtn();
+  showToast('✓ Payment received! Preparing your downloads…');
+  showPaySuccess(o, r.razorpay_payment_id, boughtItems);
+  try{ if(typeof afxPushTagBought==='function') afxPushTagBought(); }catch(e){}
+  try{
+    const ctrl=('AbortController' in window)?new AbortController():null; if(ctrl) setTimeout(()=>ctrl.abort(),45000);
+    const resp=await fetch(API_BASE+'/api/verify-payment',{
+      method:'POST', keepalive:true, signal:ctrl?ctrl.signal:undefined,
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        razorpay_order_id: r.razorpay_order_id,
+        razorpay_payment_id: r.razorpay_payment_id,
+        razorpay_signature: r.razorpay_signature,
+        order: o
+      })
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!(resp.ok && data.verified)) okVerifyProblem(o);
+  }catch(err){ /* slow/lost answer: the links box keeps checking; delivery may still have gone out */ }
+}
+
+function okVerifyProblem(o){
+  window.__okVerifyBad=true;
+  const box=document.getElementById('okDlList'); if(!box) return;
+  const wa='https://wa.me/918971738710?text='+encodeURIComponent('Hi AfterFX Templates! I paid for Order '+o.oid+' but could not get my download. Please help.');
+  box.className='okdl-wait';
+  box.innerHTML='We could not confirm this payment automatically. Don\'t worry — <a href="'+wa+'" target="_blank" rel="noopener" style="color:#25D366;font-weight:700">WhatsApp us</a> with Order ID <b>'+o.oid+'</b> and we\'ll send your files.';
 }
 
 function showPaySuccess(o, paymentId, bought){
@@ -2516,6 +2519,7 @@ function showPaySuccess(o, paymentId, bought){
    payment id matches. Email stays as the backup. */
 const ORDER_LINKS_HOOK='https://hook.us2.make.com/odiung5rvkn9mdw5g3rgohtkcvgpvv6r';
 function okLoadLinks(oid, pid, bought){
+  window.__okVerifyBad=false;
   const box=document.getElementById('okDlList'); if(!box||!oid||!pid) return;
   const esc=t=>String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let tries=0;
@@ -2529,7 +2533,7 @@ function okLoadLinks(oid, pid, bought){
       return `<div class="okdl-row">${th?`<img src="${esc(th)}" alt="">`:''}<div class="okdl-t"><b>${esc(t)}</b><span>After Effects project</span></div>${safe?`<a class="okdl-b" href="${esc(safe)}" target="_blank" rel="noopener" onclick="if(typeof gtag==='function'){try{gtag('event','success_download')}catch(e){}}">⬇ Download</a>`:`<span class="okdl-m">Sent by email</span>`}</div>`;
     }).join('')+'<p class="okdl-tip">Tap Download and save the file now. The same links are in your email too.</p>';
   };
-  const giveUp=()=>{ box.className='okdl-wait'; box.innerHTML='Your links are on the way to your email (check Spam / Promotions too).'; };
+  const giveUp=()=>{ box.className='okdl-wait'; box.innerHTML='Your links are on the way to your email (check Spam / Promotions too). Not received in 10 minutes? WhatsApp us with Order ID <b>'+esc(oid)+'</b>.'; };
   const ask=()=>{
     tries++;
     fetch(ORDER_LINKS_HOOK+'?order_id='+encodeURIComponent(oid)+'&payment_id='+encodeURIComponent(pid),{cache:'no-store'})
@@ -2538,9 +2542,10 @@ function okLoadLinks(oid, pid, bought){
         const raw=d&&typeof d.items==='string'?d.items:'';
         const map={}; raw.split(';').forEach(p=>{ const i=p.indexOf('|'); if(i>0) map[p.slice(0,i).trim()]=p.slice(i+1).trim(); });
         if(Object.values(map).some(Boolean)) return render(map);
-        if(tries<10) setTimeout(ask,3000); else giveUp();
+        if(window.__okVerifyBad) return;
+        if(tries<20) setTimeout(ask,3000); else giveUp();
       })
-      .catch(()=>{ if(tries<10) setTimeout(ask,3000); else giveUp(); });
+      .catch(()=>{ if(window.__okVerifyBad) return; if(tries<20) setTimeout(ask,3000); else giveUp(); });
   };
   setTimeout(ask,2500);
 }
