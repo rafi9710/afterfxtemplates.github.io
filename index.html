@@ -3598,7 +3598,8 @@ function openTpl(id){
       <div class="tm-opt primary">
         <div class="tm-opt-h"><span class="tm-opt-ic">📁</span><span class="tm-opt-t">Project File</span><span class="tm-opt-p">₹${v.price}</span></div>
         <div class="tm-opt-d">Editable After Effects project. You edit names, photos &amp; text yourself. Instant download after payment.</div>
-        <button class="tm-opt-btn buy ${inc?'done':''}" id="tmBuy" onclick="addCart('${v.id}','${tEsc}','${v.thumb}',${v.price},'${v.url}');tmReflectCart('${v.id}');">${inc?'✓ Added to cart':'+ Buy Project File'}</button>
+        <button class="tm-opt-btn buy" id="tmBuy" onclick="addCart('${v.id}','${tEsc}','${v.thumb}',${v.price},'${v.url}');tmGoCart('${v.id}');">${inc?'🛒 In cart — Go to Cart &amp; Pay →':'🛒 Buy Project File — Go to Cart →'}</button>
+        <div class="tm-opt-note" style="margin:8px 0 0">Your cart opens next — pay there and the file comes to your email instantly.</div>
       </div>
 
       <div class="tm-opt">
@@ -3633,6 +3634,12 @@ function openTpl(id){
 function tmReflectCart(id){
   const b = document.getElementById('tmBuy');
   if(b){ b.classList.add('done'); b.innerHTML='✓ Added to cart'; }
+}
+/* Buy in the detail window = straight to the cart (people did not know where the item went) */
+function tmGoCart(id){
+  if(!cart.find(c=>String(c.id)===String(id))) return;   // not added (limit reached / made-to-order)
+  closeTpl(); setTimeout(openCart, 120);
+  if(typeof gtag==='function'){ try{ gtag('event','detail_buy_to_cart'); }catch(e){} }
 }
 
 function closeTpl(){
