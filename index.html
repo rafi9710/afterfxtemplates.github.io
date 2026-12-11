@@ -620,6 +620,28 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .tm-opt-btn.buy.done{background:var(--bg4);color:var(--green);cursor:default;}
 .tm-opt-btn.wa{background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;}
 .tm-opt-btn.wa:hover{filter:brightness(1.08);}
+#qfOv{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.78);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+#qfOv.on{display:flex}
+#qfCard{position:relative;width:100%;max-width:420px;margin:auto;background:var(--bg2);border:1px solid var(--gbh);border-radius:14px;padding:22px 20px 20px;color:var(--tx);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.qf-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--gb);background:var(--bg3);color:var(--tx);cursor:pointer;font-size:14px}
+.qf-eb{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#qfCard h3{font-family:'Cinzel',serif;font-size:21px;color:var(--gold-l);margin:4px 0 2px}
+.qf-t{font-size:12.5px;color:var(--mt);margin:0 0 10px;line-height:1.4}
+.qf-note{font-size:12px;line-height:1.5;color:var(--tx);background:var(--gold-dim);border:1px solid var(--gb);border-radius:9px;padding:9px 11px;margin:0 0 14px}
+#qfForm label{display:block;font-size:12px;color:var(--mt);margin-bottom:10px}
+#qfForm input:not([type=radio]),#qfForm select,#qfForm textarea{display:block;width:100%;margin-top:5px;padding:10px 11px;font:15px 'DM Sans',sans-serif;color:var(--tx);background:var(--bg3);border:1px solid var(--gb);border-radius:8px;box-sizing:border-box}
+#qfForm input:focus,#qfForm select:focus,#qfForm textarea:focus{outline:none;border-color:var(--gold)}
+.qf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qf-lbl{font-size:12px;color:var(--mt);margin:2px 0 6px}
+.qf-opts{display:grid;gap:6px;margin-bottom:12px}
+.qf-opts label{display:flex!important;align-items:center;gap:9px;margin:0!important;padding:9px 11px;border:1px solid var(--gb);border-radius:8px;cursor:pointer;color:var(--tx)!important;font-size:13px!important}
+.qf-opts input{accent-color:var(--gold);width:16px;height:16px;margin:0}
+.qf-opts label:has(input:checked){border-color:var(--gold);background:var(--gold-dim)}
+.qf-err{color:#ff8a7a;font-size:12.5px;min-height:1em;margin:-2px 0 6px}
+.qf-go{width:100%;padding:12px;border:0;border-radius:9px;background:#25D366;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+.qf-go:hover{filter:brightness(1.07)}
+.tm-opt-note{font-size:11px;color:var(--mt);margin:-4px 0 10px;line-height:1.45}
+
 .tm-steps{margin:2px 0 16px;padding:0;list-style:none;counter-reset:st;}
 .tm-steps li{position:relative;padding:6px 0 6px 30px;font-size:12.5px;color:var(--tx);line-height:1.5;counter-increment:st;}
 .tm-steps li::before{content:counter(st);position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:50%;background:var(--gold-dim);border:1px solid var(--gold);color:var(--gold);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
@@ -1895,12 +1917,62 @@ function afxRepriceCart(){
   }
 }
 
+/* Ready-made video quote: a short form first, then WhatsApp opens with every detail filled in.
+   READY_FROM = starting price shown on the Ready-Made Video box ('' = "Price on request").
+   A template's own readyPrice (admin) always wins. */
+const READY_FROM='';
+function readyPriceLabel(v){ const p=(v&&v.readyPrice)||READY_FROM; return p?'From ₹'+String(p).replace(/^₹/,''):'Price on request'; }
+let _qf=null;
 function customizeWA(title,url){
   const tv=videos.find(x=>x.url===url);
   if(tv && tv.no) title='Template No. '+tv.no+' - '+title;
-  const msg=`Hi AfterFX Templates! I would like to customize this template:\n\n${title}\n${url}\n\nPlease guide me with the details and pricing. Thank you!`;
-  window.open(`https://wa.me/918971738710?text=${encodeURIComponent(msg)}`,'_blank');
+  _qf={title,url};
+  let ov=document.getElementById('qfOv');
+  if(!ov){
+    ov=document.createElement('div'); ov.id='qfOv';
+    ov.innerHTML=`<div id="qfCard" role="dialog" aria-modal="true" aria-labelledby="qfH">
+      <button type="button" class="qf-x" aria-label="Close" onclick="closeQuote()">✕</button>
+      <div class="qf-eb">Ready-Made Video</div>
+      <h3 id="qfH">Get a quote</h3>
+      <p class="qf-t" id="qfT"></p>
+      <p class="qf-note">We make the finished video for you. <b>Bought the project file already?</b> You don't need this — your download link is in your email.</p>
+      <form id="qfForm" novalidate>
+        <label>Your name<input name="name" maxlength="60" autocomplete="name" required></label>
+        <div class="qf-row">
+          <label>Event date<input name="date" type="date"></label>
+          <label>Language<select name="lang"><option>Telugu</option><option>English</option><option>Telugu + English</option><option>Tamil</option><option>Kannada</option><option>Hindi</option><option>Other</option></select></label>
+        </div>
+        <div class="qf-lbl">What do you need?</div>
+        <div class="qf-opts">
+          <label><input type="radio" name="need" value="Only names, date &amp; venue changed" checked><span>Only names, date &amp; venue</span></label>
+          <label><input type="radio" name="need" value="Names + our photos added"><span>Names + our photos</span></label>
+          <label><input type="radio" name="need" value="More changes / fully custom"><span>More changes / fully custom</span></label>
+        </div>
+        <label>Anything else? (optional)<textarea name="note" rows="2" maxlength="300" placeholder="e.g. 2 events, need it in 3 days"></textarea></label>
+        <div class="qf-err" id="qfErr" role="status"></div>
+        <button type="submit" class="qf-go">💬 Send on WhatsApp</button>
+      </form></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click',e=>{ if(e.target===ov) closeQuote(); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape' && ov.classList.contains('on')) closeQuote(); });
+    document.getElementById('qfForm').addEventListener('submit',e=>{
+      e.preventDefault(); const f=e.target, err=document.getElementById('qfErr');
+      const name=f.name.value.trim(); if(!name){ err.textContent='Please type your name'; f.name.focus(); return; }
+      let d=f.date.value; if(d){ const [y,m,dd]=d.split('-'); d=`${dd}-${m}-${y}`; }
+      const need=(f.querySelector('input[name=need]:checked')||{}).value||'';
+      const msg=`Hi AfterFX Templates! I want a READY-MADE VIDEO of this template:\n\n${_qf.title}\n${_qf.url}\n\nName: ${name}\nEvent date: ${d||'Not fixed yet'}\nLanguage: ${f.lang.value}\nNeed: ${need}${f.note.value.trim()?'\nNote: '+f.note.value.trim():''}\n\nPlease share the price. Thank you!`;
+      if(typeof gtag==='function'){ try{ gtag('event','quote_request',{need:need,lang:f.lang.value}); }catch(x){} }
+      window.open(`https://wa.me/918971738710?text=${encodeURIComponent(msg)}`,'_blank');
+      closeQuote();
+    });
+  }
+  document.getElementById('qfT').textContent=title;
+  document.getElementById('qfErr').textContent='';
+  ov.classList.add('on'); document.body.style.overflow='hidden';
+  setTimeout(()=>{ const i=ov.querySelector('input[name=name]'); if(i) i.focus(); },60);
 }
+function closeQuote(){ const ov=document.getElementById('qfOv'); if(ov) ov.classList.remove('on');
+  if(!document.getElementById('tplModal') || getComputedStyle(document.getElementById('tplModal')).display==='none') document.body.style.overflow=''; }
 
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme',t);
@@ -3499,7 +3571,7 @@ function openTpl(id){
         <li>Approve it and get your final HD video — ready to share</li>
       </ol>
       <div class="tm-opt primary">
-        <div class="tm-opt-h"><span class="tm-opt-ic">🎬</span><span class="tm-opt-t">Custom-Made Video</span><span class="tm-opt-p quote">Price on request</span></div>
+        <div class="tm-opt-h"><span class="tm-opt-ic">🎬</span><span class="tm-opt-t">Custom-Made Video</span><span class="tm-opt-p quote">${readyPriceLabel(v)}</span></div>
         <div class="tm-opt-d">Fully personalized with your details. Pricing depends on the work — message us for a quick quote.</div>
         <button class="tm-opt-btn wa" onclick="customizeWA('${tEsc}','${v.url}')">💬 Get a Quote on WhatsApp</button>
       </div>
@@ -3517,7 +3589,7 @@ function openTpl(id){
       <div class="tm-attrs"><div class="tm-attrs-t">About</div><div class="tm-desc" style="margin:0">${tmDescription(v)}</div></div>`;
   }else{
     /* ---- STANDARD: project file + ready-made video ---- */
-    const readyPrice = v.readyPrice ? `₹${v.readyPrice}` : 'Price on request';
+    const readyPrice = readyPriceLabel(v);
     right = `
       <div class="tm-cat">${cat} · After Effects Template</div>
       <div class="tm-title">${v.title}</div>
@@ -3532,6 +3604,7 @@ function openTpl(id){
       <div class="tm-opt">
         <div class="tm-opt-h"><span class="tm-opt-ic">🎬</span><span class="tm-opt-t">Ready-Made Video</span><span class="tm-opt-p quote">${readyPrice}</span></div>
         <div class="tm-opt-d">Don't have After Effects? We customize this video for you with your details. Message us for a quote.</div>
+        <div class="tm-opt-note">Bought the project file? You don't need this — your download link is in your email.</div>
         <button class="tm-opt-btn wa" onclick="customizeWA('${tEsc}','${v.url}')">💬 Get a Quote on WhatsApp</button>
       </div>
 
