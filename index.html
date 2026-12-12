@@ -3005,6 +3005,14 @@ function applyCartLink(){
   if(cart.length) setTimeout(openCart,500);
 }
 function applyDeepLink(){
+  /* /t/<id>/ page "Get a ready-made video" links to /?quote=<id> — open the same quote form (added 2026-12-12) */
+  const qp=new URLSearchParams(location.search).get('quote');
+  if(qp){
+    const q=videos.find(v=>String(v.id)===qp);
+    const sp=new URLSearchParams(location.search); sp.delete('quote');
+    if(history.replaceState) history.replaceState({},'',location.pathname+(sp.toString()?('?'+sp):''));
+    if(q){ enterFocus(q.id); setTimeout(()=>customizeWA(q.title,q.url),400); return; }
+  }
   const tp=new URLSearchParams(location.search).get('t');
   if(!tp)return;
   const t=videos.find(v=>String(v.id)===tp);

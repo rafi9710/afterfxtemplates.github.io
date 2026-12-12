@@ -322,9 +322,9 @@ for (const c of cats) {
 <ul class="meta"><li>Category <b>${esc(label)}</b></li><li>Format <b>${orientOf(t)}</b></li>${service ? `<li>Made to order <b>Price on request</b></li>` : `<li>Price <b>₹${price}</b></li>`}<li>Language <b>${langOf(t)}</b></li></ul>
 ${playerHtml}
 <div class="cta">${service
-  ? `<a class="btn solid" href="${esc(waLink(`Hi AfterFX Templates! I want this video made for me: ${t.title} (${url})`))}">Enquire on WhatsApp</a>`
+  ? `<a class="btn solid" href="${BASE}/?quote=${encodeURIComponent(t.id)}">Enquire on WhatsApp</a>`
   : `<a class="btn solid" href="${BASE}/?t=${t.id}">Buy the project file — ₹${price}</a>
-  <a class="btn" href="${esc(waLink(`Hi AfterFX Templates! I want a ready-made personalised video of: ${t.title} (${url})`))}">Get a ready-made video</a>`}
+  <a class="btn" href="${BASE}/?quote=${encodeURIComponent(t.id)}">Get a ready-made video</a>`}
 </div>
 <h2>What you get</h2>
 <p>${service
