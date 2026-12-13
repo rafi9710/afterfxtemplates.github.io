@@ -651,6 +651,8 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .qf-opts input{accent-color:var(--gold);width:16px;height:16px;margin:0}
 .qf-opts label:has(input:checked){border-color:var(--gold);background:var(--gold-dim)}
 .qf-err{color:#ff8a7a;font-size:12.5px;min-height:1em;margin:-2px 0 6px}
+.qf-pf{display:block;width:100%;margin:0 0 14px;padding:10px 12px;border:1px solid var(--gold,#d4af37);border-radius:9px;background:transparent;color:var(--gold,#d4af37);font:600 13px 'DM Sans',sans-serif;cursor:pointer;text-align:center}
+.qf-pf:hover{background:var(--gold-dim)}
 .qf-go{width:100%;padding:12px;border:0;border-radius:9px;background:#25D366;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
 .qf-go:hover{filter:brightness(1.07)}
 .tm-opt-note{font-size:11px;color:var(--mt);margin:-4px 0 10px;line-height:1.45}
@@ -1949,6 +1951,7 @@ function customizeWA(title,url){
       <h3 id="qfH">Get a quote</h3>
       <p class="qf-t" id="qfT"></p>
       <p class="qf-note">We make the finished video for you. <b>Bought the project file already?</b> You don't need this — your download link is in your email.</p>
+      <button type="button" class="qf-pf" id="qfPf"></button>
       <form id="qfForm" novalidate>
         <label>Your name<input name="name" maxlength="60" autocomplete="name" required></label>
         <div class="qf-row">
@@ -1981,6 +1984,19 @@ function customizeWA(title,url){
   }
   document.getElementById('qfT').textContent=title;
   document.getElementById('qfErr').textContent='';
+  /* "Only want the project file?" — people who wanted to BUY sometimes open this form by mistake (added 2026-12-13) */
+  const pf=document.getElementById('qfPf');
+  if(tv && !tv.customizeOnly){
+    const pr=(tv.price!=null)?tv.price:STD_PRICE;
+    pf.textContent='Only want the editable project file? Buy it for ₹'+pr+' →';
+    pf.style.display='';
+    pf.onclick=function(){
+      closeQuote();
+      addCart(tv.id,tv.title,tv.thumb,pr,tv.url);
+      if(typeof gtag==='function'){ try{ gtag('event','quote_to_buy',{id:String(tv.id)}); }catch(x){} }
+      setTimeout(openCart,150);
+    };
+  } else { pf.style.display='none'; pf.onclick=null; }
   ov.classList.add('on'); document.body.style.overflow='hidden';
   setTimeout(()=>{ const i=ov.querySelector('input[name=name]'); if(i) i.focus(); },60);
 }
@@ -3955,6 +3971,7 @@ window.addEventListener('load',function(){
 
   function open() {
     if (document.querySelector('.wo')) return;   // wishlist bundle nudge is already showing
+    if (document.querySelector('#qfOv.on, #overlay.on')) return;   // quote form / cart is open — don't cover it (2026-12-13)
     POP.hidden = false;
     requestAnimationFrame(function () { POP.classList.add('show'); });
     document.body.style.overflow = 'hidden';
