@@ -239,6 +239,28 @@ text-transform:uppercase;white-space:nowrap;transition:transform .18s,box-shadow
 @media(prefers-reduced-motion:reduce){.megasearch.ms-hero{animation:none;}}
 @media(max-width:560px){.megasearch.ms-hero .ms-catbtn,.megasearch.ms-hero .ms-searchbox{height:54px;}.megasearch.ms-hero .ms-searchbox{font-size:14px;padding-left:40px;}.megasearch.ms-hero .si{left:12px;width:17px;height:17px;}}
 .sortbar{display:flex;justify-content:flex-end;margin:-6px 0 22px;}
+/* phone Filters button + sheet (2026-12-15) — hidden on bigger screens */
+.fbtn,.fscrim,.fsheet{display:none;}
+@media(max-width:640px){
+  #tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-bottom:12px;padding-bottom:2px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);}
+  #tabs::-webkit-scrollbar{display:none;}
+  #tabs>*{flex:none;}
+  #orienttabs{display:none!important;}
+  .sortbar{align-items:center;gap:8px;margin:0 0 16px;}
+  .fbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--gold);color:var(--gold);background:var(--gold-dim);border-radius:8px;padding:9px 14px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;margin-right:auto;}
+  .fbtn b{background:var(--gold);color:#0a0a12;border-radius:10px;padding:0 7px;font-size:11px;line-height:18px;}
+  .fbtn b[hidden]{display:none;}
+  .fbtn ~ .bshare{margin-right:0!important;}
+  .fscrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:940;opacity:0;pointer-events:none;transition:opacity .25s;}
+  .fsheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:941;background:var(--bg2);border-top:1px solid var(--gb);border-radius:18px 18px 0 0;padding:16px 18px 22px;box-shadow:0 -14px 40px rgba(0,0,0,.6);transform:translateY(105%);transition:transform .28s ease;max-height:80vh;overflow:auto;}
+  body.fs-open .fscrim{opacity:1;pointer-events:auto;}
+  body.fs-open .fsheet{transform:none;}
+  .fsh-h{display:flex;justify-content:space-between;align-items:center;font:700 16px 'DM Sans',sans-serif;color:var(--tx);margin-bottom:12px;}
+  .fsh-h button{background:none;border:none;color:var(--mt);font-size:26px;line-height:1;cursor:pointer;}
+  .fsh-l{font:700 11px 'DM Sans',sans-serif;letter-spacing:2px;color:var(--mt);text-transform:uppercase;margin:6px 0 10px;}
+  .fsheet .tabs{margin-bottom:14px;}
+  .fapply{width:100%;background:var(--gold);color:#0a0a12;border:none;border-radius:8px;padding:13px;font:700 14px 'DM Sans',sans-serif;cursor:pointer;margin-top:4px;}
+}
 .sortdd{position:relative;}
 .catdd{display:inline-block;margin:8px 0 4px;}
 .catdd .sortmenu{left:0;right:auto;min-width:230px;max-height:340px;overflow:auto;}
@@ -869,11 +891,19 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
   <div class="tabs" id="tabs"></div>
   <div class="tabs" id="orienttabs"></div>
   <div class="sortbar">
+    <button class="fbtn" id="fbtn" type="button" onclick="openFSheet()" aria-haspopup="dialog">&#9776; Filters <b id="fbtnN" hidden>0</b></button>
     <button class="bshare" id="catshare" onclick="shareCategory()" style="margin-right:auto;display:none;">&#8599; Share this category</button>
     <div class="sortdd" id="sortdd">
       <button class="sortbtn" id="sortbtn" onclick="toggleSort(event)">Sort by <b id="sortlabel">Featured</b><svg class="sortcaret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
       <div class="sortmenu" id="sortmenu"></div>
     </div>
+  </div>
+  <!-- phone-only Filters sheet (2026-12-15): size + language move here on small screens -->
+  <div class="fscrim" id="fscrim" onclick="closeFSheet()"></div>
+  <div class="fsheet" id="fsheet" role="dialog" aria-modal="true" aria-label="Filters">
+    <div class="fsh-h"><span>Filters</span><button type="button" onclick="closeFSheet()" aria-label="Close">&times;</button></div>
+    <div id="fsheetBody"></div>
+    <button type="button" class="fapply" onclick="closeFSheet()">Show templates</button>
   </div>
   <div class="vgrid" id="vgrid">
     <div class="skc"><div class="skt sk"></div><div class="skb"><div class="skl sk"></div><div class="skl s sk"></div></div></div>
@@ -1507,7 +1537,19 @@ function renderOrientTabs(){
     ).join('');
   }
   document.getElementById('orienttabs').innerHTML=h;
+  // phone Filters sheet mirrors the same buttons (2026-12-15)
+  var fb=document.getElementById('fsheetBody');
+  if(fb){
+    var sh='<div class="fsh-l">Size</div><div class="tabs">'+ORIENTS.map(o=>`<button class="tab ${o.id===orient?'on':''}" onclick="setOrient('${o.id}')">${o.label}</button>`).join('')+'</div>';
+    if(videos.some(v=>vLang(v))) sh+='<div class="fsh-l">Language</div><div class="tabs">'+LANGS.map(o=>`<button class="tab ${o.id===lang?'on':''}" onclick="setLang('${o.id}')">${o.label}</button>`).join('')+'</div>';
+    fb.innerHTML=sh;
+  }
+  var n=(orient!=='all'?1:0)+(lang!=='all'?1:0), nb=document.getElementById('fbtnN');
+  if(nb){ nb.textContent=n; nb.hidden=!n; }
 }
+function openFSheet(){ document.body.classList.add('fs-open'); }
+function closeFSheet(){ document.body.classList.remove('fs-open'); }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeFSheet(); });
 function setLang(l){
   lang=l; curPage=1;
   renderOrientTabs(); renderGrid(); syncURL();
