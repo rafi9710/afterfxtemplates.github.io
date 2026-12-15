@@ -115,7 +115,12 @@ nav{position:fixed;top:0;left:0;right:0;z-index:500;height:60px;display:flex;ali
 .logo img{height:32px;width:auto;display:block;}
 .footer-logo{height:56px;width:auto;margin:0 auto 12px;display:block;}
 .logo em{color:var(--tx);font-style:normal;font-weight:400;}
-.nav-links{display:flex;align-items:center;gap:18px;}
+.nav-links{display:flex;align-items:center;gap:20px;}
+/* 2026-12-15 header clean-up: words never break into 2 lines, logo keeps its own space */
+.logo,.nl,.navdd-trigger,.cart-btn{white-space:nowrap;}
+.logo{flex:none;margin-right:28px;}
+.nl,.navdd-trigger{letter-spacing:1.2px;}
+
 .nav-actions{display:flex;align-items:center;gap:14px;}
 .navtoggle{display:none;background:none;border:none;color:var(--gold);font-size:24px;line-height:1;cursor:pointer;padding:4px 6px;}
 .nl{color:var(--mt);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;text-decoration:none;font-weight:500;transition:color .2s;}
@@ -471,6 +476,33 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .carttoast .ctv{background:var(--gold);color:#000;font-weight:700;font-size:12px;padding:7px 12px;border-radius:5px;border:none;cursor:pointer;white-space:nowrap;letter-spacing:.3px;}
 .carttoast .ctv:hover{filter:brightness(1.08);}
 
+@media(max-width:1300px){
+  .navtoggle{display:flex;}
+  .logo{margin-right:8px;}
+  .nav-links{position:fixed;top:60px;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:var(--navbg2);backdrop-filter:blur(16px);border-bottom:1px solid var(--gb);padding:6px 0;display:none;box-shadow:0 12px 24px rgba(0,0,0,.4);max-height:calc(100vh - 60px);overflow:auto;}
+  .nav-links.open{display:flex;}
+  .nl{display:block;padding:14px 22px;font-size:13px;border-bottom:1px solid rgba(201,168,76,.07);}
+  .navdd{flex-direction:column;align-items:stretch;}
+  .navdd-trigger{display:none;}
+  .navdd-menu{position:static;transform:none;display:block;min-width:0;background:transparent;border:none;box-shadow:none;padding:0;}
+  .navdd-menu::before{display:none;}
+  .navdd-menu .nl{padding:14px 22px;border-radius:0;letter-spacing:1.2px;}
+  .nav-links .nl[href="myorders.html"]{margin:10px 16px 6px;padding:12px 16px!important;text-align:center;}
+}
+@media(min-width:1301px) and (max-width:1560px){
+  .cart-btn .cart-label{display:none;}
+  .nav-actions{gap:10px;}
+  .nav-links{gap:16px;}
+  .logo{margin-right:18px;}
+}
+@media(max-width:480px){
+  .ai-float{bottom:64px;right:12px;}
+  .ai-ic{width:40px;height:40px;font-size:17px;}
+  .scrollfab{width:40px;height:40px;right:12px;bottom:14px;font-size:17px;}
+  .ai-chat{bottom:116px;}
+  .hero .ho{letter-spacing:3px;font-size:10px;}
+  .hero .ht{letter-spacing:1.5px;}
+}
 @media(max-width:640px){
   nav{padding:0 12px;}
   .navtoggle{display:flex;}
@@ -747,9 +779,14 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
     <a class="nl" href="#name-reveal">Name Reveal</a>
     <a class="nl" href="invitations.html">Web Invitations <span style="font-size:9px;letter-spacing:1px;background:var(--gold);color:#12100A;padding:2px 6px;border-radius:4px;margin-left:4px;font-weight:700;">NEW</span></a>
     <a class="nl" href="#pricing">Pricing</a>
-    <a class="nl" href="#benefits">Why Us</a>
-    <a class="nl" href="about.html">About</a>
-    <a class="nl" href="#contact">Contact</a>
+    <div class="navdd" id="navMore">
+      <button class="navdd-trigger" type="button" aria-haspopup="true" onclick="this.parentNode.classList.toggle('open')">More <svg class="navdd-caret" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7l5 6 5-6z"/></svg></button>
+      <div class="navdd-menu">
+        <a class="nl" href="#benefits">Why Us</a>
+        <a class="nl" href="about.html">About</a>
+        <a class="nl" href="#contact">Contact</a>
+      </div>
+    </div>
     <a class="nl nl-tool" href="anu-converter.html">✦ Telugu Tool <span class="tg">FREE</span></a>
     <a class="nl" href="myorders.html" style="border:1px solid var(--gb);border-radius:7px;padding:5px 11px;color:var(--gold);">My Orders</a>
   </div>
@@ -2193,6 +2230,7 @@ function renderCart(){
 function toggleMenu(){
   document.getElementById('navLinks').classList.toggle('open');
 }
+document.addEventListener('click',function(e){var m=document.getElementById('navMore');if(m&&!m.contains(e.target))m.classList.remove('open');});
 document.getElementById('navLinks').addEventListener('click',function(e){
   if(e.target.classList.contains('nl')) this.classList.remove('open');
 });
@@ -3959,7 +3997,9 @@ window.addEventListener('load',function(){
   var POP   = document.getElementById('afxOfferPop');
   var KEY   = 'afx_offer_seen';
   var DAYS  = 3;      // itne din baad dobara dikhega
-  var DELAY = 4000;   // page khulne ke kitne ms baad (4000 = 4 second)
+  var DELAY = 12000;  // 2026-12-15: kam se kam 12 second site pe rahe...
+  var SCROLL = 1.5;   // ...aur templates tak scroll kare (1.5 screen); warna 45 second baad
+  var LATE  = 45000;
 
   // bundle page par khud popup mat dikhao
   if (/bundle\.html/i.test(location.pathname)) return;
@@ -3992,7 +4032,15 @@ window.addEventListener('load',function(){
     };
   }
 
-  setTimeout(open, DELAY);
+  var t0 = Date.now(), done = false;
+  function tryOpen() {
+    if (done) return;
+    if (Date.now() - t0 >= DELAY && window.scrollY > innerHeight * SCROLL) { done = true; removeEventListener('scroll', onSc); open(); }
+  }
+  function onSc() { tryOpen(); }
+  addEventListener('scroll', onSc, { passive: true });
+  setTimeout(tryOpen, DELAY);
+  setTimeout(function () { if (!done) { done = true; removeEventListener('scroll', onSc); open(); } }, LATE);
 
   POP.querySelector('.afxop-x').addEventListener('click', close);
   POP.addEventListener('click', function (e) { if (e.target === POP) close(); });
