@@ -986,6 +986,8 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
     <div class="st" style="color:var(--tx)">Bundle Packages</div>
     <div class="ss">Horizontal & Vertical both included · Instant delivery to your email</div>
     <div class="pgrid" id="pgrid"></div>
+    <div id="festPriceNote" style="display:none;margin:20px auto 0;max-width:560px;text-align:center;padding:12px 16px;border:1px dashed var(--gold);border-radius:8px;background:rgba(201,168,76,.08);color:var(--tx);font-size:14px;line-height:1.6;">🎁 <b style="color:var(--gold)">New Year Festival Offer</b> — buy <b>10 or more</b> templates and get an <b style="color:var(--gold)">extra ₹200 off</b> at checkout. Valid till 1 January.</div>
+    <script>if(new Date()<new Date('2027-01-02T00:00:00+05:30'))document.getElementById('festPriceNote').style.display='block';</script>
     <div style="text-align:center;margin-top:18px;font-size:13.5px;color:var(--tx2,#9a9aa8);line-height:1.7;">
       Need more than 30 templates? <a href="https://wa.me/918971738710?text=Hi%20AfterFX%20Templates!%20I%20want%20to%20order%20more%20than%2030%20templates%20(bulk%20deal).%20Please%20guide%20me%20on%20pricing.%20Thank%20you!" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(201,168,76,.35);">Message us on WhatsApp</a> for a custom bulk price.
     </div>
@@ -1994,9 +1996,15 @@ function cartBase(){return cart.reduce((s,c)=>s+c.price*c.qty,0);}    // list pr
 /* Bundle tier is decided by the TOTAL number of items in the cart (premium items
    count toward unlocking the bundle), but the discounted rate only applies to
    standard STD_PRICE templates — premium/custom items always bill at full price. */
+/* ===== FESTIVAL OFFER (New Year 2027) =====
+   Extra flat ₹200 off on carts of FEST_MIN+ templates, until FEST_END (IST).
+   ⚠ The Vercel backend (api/create-order.js) applies the SAME rule — change both together. */
+const FEST_OFF=200, FEST_MIN=10, FEST_END=new Date('2027-01-02T00:00:00+05:30');
+function festActive(){ return new Date()<FEST_END; }
+function festOff(q){ return (festActive() && q>=FEST_MIN) ? FEST_OFF : 0; }
 function cartTotal(){
   const {stdQty,premium}=splitCart();
-  return Math.round(stdQty*tierRate(cartQty()))+premium;
+  return Math.round(stdQty*tierRate(cartQty()))+premium-festOff(cartQty());
 }
 
 /* ===== STALE-CART PRICE GUARD (added 2026-07-30) =====
@@ -2256,7 +2264,7 @@ function renderCart(){
 
   /* Bundle badge (only when a tier is actually active) */
   const bundleBadge = st.hitTier
-    ? `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--gold-dim);border:1px solid var(--gb);border-radius:6px;padding:9px 12px;margin-bottom:11px;"><span style="font-size:12px;color:var(--gold);font-weight:600;">🔥 ${st.hitTier.qty}-Template Bundle active</span><span style="font-size:12px;color:var(--gold);font-weight:700;">${rup(save)} off</span></div>`
+    ? `<div style="display:flex;justify-content:space-between;align-items:center;background:var(--gold-dim);border:1px solid var(--gb);border-radius:6px;padding:9px 12px;margin-bottom:11px;"><span style="font-size:12px;color:var(--gold);font-weight:600;">🔥 ${st.hitTier.qty}-Template Bundle active</span><span style="font-size:12px;color:var(--gold);font-weight:700;">${rup(save-festOff(q))} off</span></div>`
     : '';
 
   /* Inline "almost there" hint inside the cart panel */
@@ -2264,17 +2272,27 @@ function renderCart(){
     ? `<div style="background:rgba(126,224,168,.08);border:1px solid rgba(126,224,168,.3);border-radius:6px;padding:9px 12px;margin-bottom:11px;font-size:12px;color:var(--tx);line-height:1.5;">✨ Add <b style="color:var(--gold);">${st.needed} more</b> → ${st.next.qty}-template bundle, cart total <b style="color:var(--gold);">${rup(st.nextCost)}</b>${st.saving>0?` · <b style="color:#7ee0a8;">pay ${rup(st.saving)} less</b>`:` · <b style="color:#7ee0a8;">only ${rup(st.each)} each</b>`}</div>`
     : '';
 
+  /* Festival offer strip */
+  const fOff = festOff(q), bSave = save - fOff;
+  const festStrip = !festActive() ? '' : (fOff
+    ? `<div style="background:linear-gradient(90deg,rgba(201,168,76,.18),rgba(201,168,76,.06));border:1px dashed var(--gold);border-radius:6px;padding:9px 12px;margin-bottom:11px;font-size:12px;color:var(--gold);font-weight:600;">🎁 Festival Offer applied — extra ${rup(FEST_OFF)} off! <span style="font-weight:400;opacity:.8">(till 1 Jan)</span></div>`
+    : `<div style="background:rgba(201,168,76,.06);border:1px dashed var(--gb);border-radius:6px;padding:9px 12px;margin-bottom:11px;font-size:12px;color:var(--tx);line-height:1.5;">🎁 <b style="color:var(--gold)">Festival Offer:</b> buy ${FEST_MIN}+ templates, get <b style="color:var(--gold)">extra ${rup(FEST_OFF)} off</b> · add <b style="color:var(--gold)">${FEST_MIN-q} more</b> <span style="opacity:.75">(till 1 Jan)</span></div>`);
+
   /* Subtotal / Bundle Discount / Final Total */
   const rows = `
     <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mt);margin-bottom:6px;">
       <span>Subtotal (${q} item${q>1?'s':''})</span><span>${rup(base)}</span>
     </div>
-    ${save>0?`<div style="display:flex;justify-content:space-between;font-size:13px;color:#7ee0a8;margin-bottom:8px;font-weight:600;">
-      <span>Bundle Discount</span><span>−${rup(save)}</span>
+    ${bSave>0?`<div style="display:flex;justify-content:space-between;font-size:13px;color:#7ee0a8;margin-bottom:8px;font-weight:600;">
+      <span>Bundle Discount</span><span>−${rup(bSave)}</span>
+    </div>`:''}
+    ${fOff>0?`<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold);margin-bottom:8px;font-weight:700;">
+      <span>🎁 Festival Offer</span><span>−${rup(fOff)}</span>
     </div>`:''}
     <div style="border-top:1px solid var(--gb);margin-bottom:9px;"></div>`;
 
   f.innerHTML=`<div class="cpf">
+    ${festStrip}
     ${bundleBadge}
     ${nearHint}
     ${rows}
@@ -2800,7 +2818,7 @@ function bundleState(){
   const needed = next.qty - totalQty;
   /* What the cart WOULD cost if they added `needed` more standard templates:
      the whole cart moves up to the next tier rate, premium items stay full price. */
-  const nextCost = Math.round((stdQty + needed) * tierRate(next.qty)) + premium;
+  const nextCost = Math.round((stdQty + needed) * tierRate(next.qty)) + premium - festOff(next.qty);
   const delta    = nextCost - nowCost;        // negative = they end up paying LESS
 
   return {
