@@ -665,7 +665,9 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .tm-x{position:absolute;top:12px;right:14px;z-index:5;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid var(--gb);color:var(--tx);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
 .tm-x:hover{background:var(--red);border-color:var(--red);}
 .tm-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:0;}
-.tm-left{background:#000;border-radius:16px 0 0 16px;overflow:hidden;display:flex;align-items:center;}
+.tm-left{background:transparent;border-radius:16px 0 0 0;overflow:hidden;align-self:start;}
+.tm-leftinfo{padding:18px 22px 24px;}
+.tm-leftinfo .tm-attrs:first-child{border-top:none;margin-top:0;padding-top:0;}
 .tm-video{position:relative;width:100%;aspect-ratio:16/9;background:#000;}
 .tm-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
 .tm-right{padding:26px 24px;}
@@ -3794,7 +3796,7 @@ function openTpl(id){
       <div class="tm-opt primary">
         <div class="tm-opt-h"><span class="tm-opt-ic">📁</span><span class="tm-opt-t">Project File</span><span class="tm-opt-p">₹${v.price}</span></div>
         <div class="tm-opt-d">Editable After Effects project. You edit names, photos &amp; text yourself. Instant download after payment.</div>
-        <button class="tm-opt-btn buy" id="tmBuy" onclick="addCart('${v.id}','${tEsc}','${v.thumb}',${v.price},'${v.url}');tmGoCart('${v.id}');">${inc?'🛒 In cart — Go to Cart &amp; Pay →':'🛒 Buy Project File — Go to Cart →'}</button>
+        <button class="tm-opt-btn buy" id="tmBuy" onclick="addCart('${v.id}','${tEsc}','${v.thumb}',${v.price},'${v.url}');tmGoCart('${v.id}');">${inc?'✓ In cart — Pay &amp; Download →':'⬇ Download Now'}</button>
         <div class="tm-opt-note" style="margin:8px 0 0">Your cart opens next — pay there and the file comes to your email instantly.</div>
       </div>
 
@@ -3822,6 +3824,12 @@ function openTpl(id){
 
   document.getElementById('tmBody').innerHTML =
     `<div class="tm-grid"><div class="tm-left">${video}</div><div class="tm-right">${right}</div></div>`;
+  /* desktop: Template Details + About go under the video, so there is no empty gap on the left */
+  if(window.innerWidth>720){
+    const L=document.querySelector('#tmBody .tm-left'), info=document.createElement('div'); info.className='tm-leftinfo';
+    document.querySelectorAll('#tmBody .tm-right .tm-attrs').forEach(n=>info.appendChild(n));
+    if(info.children.length) L.appendChild(info);
+  }
   document.getElementById('tplModal').classList.add('on');
   document.body.style.overflow='hidden';
 }
