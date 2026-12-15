@@ -4252,5 +4252,69 @@ function wConfetti(){
 })(0);
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "b865086706af4a508b5ccefed5b5cf06"}'></script><!-- End Cloudflare Web Analytics -->
+
+<!-- ===== FESTIVE 2026-27 (auto-off 2 Jan 2027) ===== -->
+<style>
+#fxSnow{position:fixed;inset:0;pointer-events:none;z-index:400;}
+.fx-rib{display:inline-flex;align-items:center;gap:8px;margin:0 auto 18px;padding:7px 16px;border:1px solid var(--gb);border-radius:999px;background:linear-gradient(90deg,rgba(201,168,76,.06),rgba(201,168,76,.16),rgba(201,168,76,.06));color:var(--gold);font-size:12px;letter-spacing:1.2px;font-weight:600;white-space:nowrap;}
+.fx-rib b{color:var(--tx);font-weight:600;}
+.fx-wed{width:min(760px,100%);margin:34px auto 0;padding:18px 22px;border:1px solid var(--gb);border-radius:12px;background:linear-gradient(135deg,rgba(201,168,76,.13),rgba(201,168,76,.03));display:flex;align-items:center;gap:18px;text-align:left;}
+.fx-wed .fi{font-size:30px;flex:none;}
+.fx-wed .ft{flex:1;min-width:0;}
+.fx-wed .ft h3{font-family:'Cinzel',serif;color:var(--gold);font-size:17px;letter-spacing:1px;margin:0 0 4px;}
+.fx-wed .ft p{margin:0;color:var(--tx);opacity:.78;font-size:13.5px;line-height:1.5;}
+.fx-wed button{flex:none;background:var(--gold);color:#000;border:none;border-radius:4px;padding:11px 18px;font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;white-space:nowrap;}
+.fx-wed button:hover{background:var(--gold-l);}
+@media(max-width:640px){
+  .fx-rib{font-size:10px;letter-spacing:.6px;padding:6px 12px;gap:6px;}
+  .fx-wed{flex-direction:column;text-align:center;gap:10px;padding:16px;margin-top:26px;}
+  .fx-wed .ft h3{font-size:15px;}
+  .fx-wed .ft p{font-size:12.5px;}
+  .fx-wed button{width:100%;}
+}
+</style>
+<script>
+(function(){
+  var END=new Date('2027-01-02T00:00:00+05:30');
+  if(new Date()>=END) return;
+  function init(){
+    var hero=document.querySelector('.hero'); if(!hero) return;
+    // 1) greeting ribbon
+    var r=document.createElement('div'); r.className='fx-rib';
+    r.innerHTML='🎄 <b>Season\'s Greetings</b> · Happy New Year 2027 ✨';
+    hero.insertBefore(r,hero.firstChild);
+    // 2) wedding season strip
+    var w=document.createElement('div'); w.className='fx-wed';
+    w.innerHTML='<div class="fi">💍</div><div class="ft"><h3>Wedding Season 2027 is here</h3><p>Muhurthams are around the corner — get your wedding invitation video ready in time. Telugu &amp; English templates.</p></div><button type="button">View Wedding Templates →</button>';
+    w.querySelector('button').onclick=function(){
+      try{ if(typeof setFilter==='function') setFilter('wedding'); }catch(e){}
+      var t=document.getElementById('templates'); if(t) t.scrollIntoView({behavior:'smooth'});
+    };
+    var st=hero.querySelector('.hstats'); (st?st.parentNode:hero).insertBefore(w, st?st.nextSibling:null);
+    // 3) light golden snowfall
+    if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c=document.createElement('canvas'); c.id='fxSnow'; document.body.appendChild(c);
+    var x=c.getContext('2d'), W,H,D=Math.min(window.devicePixelRatio||1,2), N=innerWidth<640?28:55, P=[];
+    function size(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);}
+    size(); addEventListener('resize',size);
+    for(var i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+.6,s:Math.random()*.5+.25,d:Math.random()*6.28,star:Math.random()<.18});
+    var run=true; document.addEventListener('visibilitychange',function(){run=!document.hidden; if(run)requestAnimationFrame(f);});
+    function f(){
+      if(!run) return;
+      x.clearRect(0,0,W,H);
+      for(var i=0;i<P.length;i++){var p=P[i]; p.y+=p.s; p.d+=.01; p.x+=Math.sin(p.d)*.3;
+        if(p.y>H+5){p.y=-5;p.x=Math.random()*W;}
+        x.globalAlpha=.55;
+        if(p.star){x.fillStyle='#E8C96A';x.font=(p.r*6)+'px serif';x.fillText('✦',p.x,p.y);}
+        else{x.fillStyle='#C9A84C';x.beginPath();x.arc(p.x,p.y,p.r,0,6.28);x.fill();}
+      }
+      requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+<!-- ===== /FESTIVE ===== -->
 </body>
 </html>
