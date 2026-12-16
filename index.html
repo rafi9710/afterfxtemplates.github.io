@@ -786,6 +786,13 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .hb-c2{border:1px solid var(--gbh);color:var(--gold);background:transparent;}
 .hb-c2:hover{background:var(--gold-dim);}
 @media(max-width:600px){.hb-head h3{font-size:19px}.hb-c1,.hb-c2{width:100%;justify-content:center}}
+/* ===== Popular searches chips (2026-12-15) ===== */
+.popsr{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 0 14px;max-width:900px;}
+.popsr-l{font-size:12px;color:var(--mt);letter-spacing:.4px;margin-right:2px;}
+.popsr-c{background:var(--bg2);border:1px solid var(--gb);color:var(--tx);border-radius:999px;padding:6px 14px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:border-color .18s,color .18s,background .18s;}
+.popsr-c:hover{border-color:var(--gold);color:var(--gold);}
+.popsr-c.on{background:var(--gold-dim);border-color:var(--gold);color:var(--gold);}
+@media(max-width:560px){.popsr{gap:6px}.popsr-c{padding:5px 11px;font-size:12px;}}
 </style>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EH9THNF49G"></script>
@@ -890,6 +897,7 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
     </div>
   </div>
   <script>try{if(innerWidth<560)document.getElementById('searchbox').placeholder='Paste link or No.';}catch(e){}</script>
+  <div class="popsr" id="popsr" style="display:none"></div>
   <div class="ms-hint">You can also type a name like <b>wedding</b>, <b>barasala</b> or <b>half saree</b>.</div>
   <div id="recentSection" style="display:none;margin-bottom:34px;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
@@ -1478,6 +1486,9 @@ async function fetchVideos(){
 
   // Fold any admin-published categories into the storefront tab list (self-serve, no code edits).
   if(json && Array.isArray(json.categories)) mergeCats(json.categories);
+  // Popular-search chips — the list is typed by the owner in admin.html and published in templates.json
+  if(json && Array.isArray(json.popular)) POPULAR_SEARCHES=json.popular.filter(x=>typeof x==='string'&&x.trim()).slice(0,10);
+  try{ renderPopular(); }catch(e){}
 
   // PREFERRED: templates.json carries the full catalog → render directly, no proxy/YouTube needed.
   if(json && Array.isArray(json.templates) && json.templates.length){
@@ -1675,7 +1686,50 @@ function onSearch(val){
   syncPaste();
   renderTabs(); renderGrid();
   updateSuggestions(val);
+  try{ renderPopular(); }catch(e){}
 }
+
+/* ===== Popular searches + GA4 search tracking (2026-12-15) =====
+   Chips: owner edits the list in admin.html → Export → templates.json "popular".
+   Tracking: when typing stops (1.2s), sends gtag('event','search',{search_term,...}).
+   Read it in GA4 → Reports → Engagement → Events → search.
+   Skips: under 3 letters, YouTube links, long digit runs (phone numbers), repeats in one visit. */
+var POPULAR_SEARCHES=['Wedding','Half Saree','Birthday','Islamic','Name Reveal','Engagement','Cradle','Housewarming','Dhoti'];
+function renderPopular(){
+  const box=document.getElementById('popsr'); if(!box) return;
+  if(!POPULAR_SEARCHES.length){ box.style.display='none'; return; }
+  const cur=(document.getElementById('searchbox')||{}).value||'';
+  box.innerHTML='<span class="popsr-l">🔥 Popular:</span>'+POPULAR_SEARCHES.map(function(p,i){
+    return '<button type="button" class="popsr-c'+(cur.trim().toLowerCase()===p.toLowerCase()?' on':'')+'" data-i="'+i+'">'+escapeHTML(p)+'</button>';
+  }).join('');
+  if(!focusId) box.style.display='';
+}
+document.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('.popsr-c'); if(!b) return;
+  const term=POPULAR_SEARCHES[+b.dataset.i]; if(!term) return;
+  const sb=document.getElementById('searchbox'); if(!sb) return;
+  if(sb.value.trim().toLowerCase()===term.toLowerCase()){ clearSearch(); return; } // tap again = off
+  sb.value=term; onSearch(term); closeSuggestions(); addSearchHistory(term);
+  afxTrackSearch(term,'chip');
+});
+var afxSearchTimer=null, afxSearchSent={};
+function afxTrackSearch(raw,source){
+  try{
+    const q=String(raw||'').trim().toLowerCase().replace(/\s+/g,' ');
+    if(q.length<3 || /youtu\.?be|https?:\/\//.test(q) || /\d{6,}/.test(q) || afxSearchSent[q]) return;
+    afxSearchSent[q]=1;
+    const results=videos.filter(v=>v.title.toLowerCase().includes(q)).length + (tplDirectMatch(q)?1:0);
+    if(typeof gtag==='function') gtag('event','search',{search_term:q.slice(0,60),search_type:/^\d{1,4}$/.test(q)?'template_no':'word',source:source,results:results});
+  }catch(e){}
+}
+(function(){
+  const sb=document.getElementById('searchbox'); if(!sb) return;
+  sb.addEventListener('input',function(){
+    const v=sb.value;
+    clearTimeout(afxSearchTimer);
+    afxSearchTimer=setTimeout(function(){ if(v.trim()) afxTrackSearch(v,'typed'); },1200);
+  });
+})();
 
 function clearSearch(){
   search='';
@@ -1684,6 +1738,7 @@ function clearSearch(){
   curPage=1;
   renderTabs(); renderGrid();
   closeSuggestions();
+  try{ renderPopular(); }catch(e){}
 }
 
 /* ===== Live search suggestions + search history (new) ===== */
@@ -3108,13 +3163,13 @@ function shareCategory(){
 function enterFocus(id){
   focusId=String(id);
   trackRecentView(id);
-  ['.megasearch','#orienttabs','#tabs','.sortbar','.howbar'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='none';});
+  ['.megasearch','#popsr','#orienttabs','#tabs','.sortbar','.howbar'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='none';});
   const fb=document.getElementById('focusbar'); if(fb)fb.style.display='block';
   curPage=1; renderGrid();
 }
 function exitFocus(){
   focusId=null;
-  ['.megasearch','#orienttabs','#tabs','.sortbar','.howbar'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='';});
+  ['.megasearch','#popsr','#orienttabs','#tabs','.sortbar','.howbar'].forEach(s=>{const e=document.querySelector(s);if(e)e.style.display='';});
   const fb=document.getElementById('focusbar'); if(fb)fb.style.display='none';
   if(history.replaceState)history.replaceState({},'',location.pathname);
   curPage=1; renderGrid();

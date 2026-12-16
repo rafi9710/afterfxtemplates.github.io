@@ -185,6 +185,17 @@ body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif;min-h
     <div class="stats" id="stats"></div>
     <div id="storageBar" style="margin:14px 0 4px;padding:12px 14px;background:var(--bg2);border:1px solid var(--gb);border-radius:10px;"></div>
 
+    <!-- ===== POPULAR SEARCHES (2026-12-15) ===== -->
+    <div id="popBox" style="margin:14px 0 4px;padding:14px 16px;background:var(--bg2);border:1px solid var(--gb);border-radius:10px;">
+      <div style="font-size:14px;color:var(--gold);font-weight:800;">&#128293; Popular searches</div>
+      <div class="hint" style="margin:4px 0 10px;font-size:12px;">Chips shown under the search bar on the site. Comma se alag likho (max 10). Har word template TITLE me hona chahiye, warna 0 result aayega. GA4 &rarr; Reports &rarr; Engagement &rarr; Events &rarr; <b>search</b> me dekho log kya dhoond rahe hain. Save ke baad <b>Export for Website</b> karna mat bhoolna.</div>
+      <textarea id="popInput" rows="2" style="width:100%;padding:9px 10px;background:#080810;border:1px solid var(--gb);border-radius:7px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:13px;resize:vertical;"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px;">
+        <button type="button" onclick="savePopular()" style="padding:8px 16px;background:var(--gold);color:#080810;border:0;border-radius:7px;font-weight:800;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;">Save</button>
+        <div id="popCounts" style="font-size:12px;color:var(--mt);display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+    </div>
+
     <!-- ===== AI DESCRIPTION GENERATOR (2026-07-31) ===== -->
     <div id="genBox" style="margin:14px 0 4px;padding:14px 16px;background:#0d0d16;border:1px solid var(--gold);border-radius:10px;">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -543,6 +554,8 @@ async function fetchVideos(){
         if(localStorage.getItem('afx_trend')===null){
           setTrending(j.templates.filter(t=>t.trending).map(t=>t.id));
         }
+        // seed popular-search chips published in the file (first load only)
+        if(localStorage.getItem('afx_popular')===null && Array.isArray(j.popular)) setPopular(j.popular);
         // seed custom categories published in the file (first load only) so they survive on a fresh browser
         if(localStorage.getItem('afx_cats')===null && Array.isArray(j.categories)){
           const baseIds=new Set(BASE_CATS.map(c=>c.id));
@@ -711,6 +724,25 @@ function setCustOnly(a){afxSet('afx_co',a);}
 /* MANUAL TRENDING (2026-08-26) — same id-list pattern as customize-only.
    Ticking the box here writes trending:true into templates.json on export,
    and the storefront shows the gold "TRENDING" badge on exactly those cards. */
+const POPULAR_DEFAULT=['Wedding','Half Saree','Birthday','Islamic','Name Reveal','Engagement','Cradle','Housewarming','Dhoti'];
+function getPopular(){ try{ const v=JSON.parse(localStorage.getItem('afx_popular')||'null'); return Array.isArray(v)?v:POPULAR_DEFAULT.slice(); }catch(e){ return POPULAR_DEFAULT.slice(); } }
+function setPopular(a){ afxSet('afx_popular',a); }
+function renderPopularBox(){
+  const inp=document.getElementById('popInput'), box=document.getElementById('popCounts'); if(!inp||!box) return;
+  const list=getPopular();
+  if(document.activeElement!==inp) inp.value=list.join(', ');
+  const all=(typeof getMergedList==='function'&&allVideos.length)?getMergedList():[];
+  box.innerHTML=list.map(function(w){
+    const n=all.filter(t=>(t.title||'').toLowerCase().includes(w.toLowerCase())).length;
+    return '<span style="padding:3px 9px;border-radius:999px;border:1px solid '+(n?'var(--gb)':'var(--red)')+';color:'+(n?'var(--tx)':'var(--red)')+'">'+w.replace(/[&<>"]/g,'')+' · '+n+'</span>';
+  }).join('');
+}
+function savePopular(){
+  const inp=document.getElementById('popInput'); if(!inp) return;
+  const seen={}, list=inp.value.split(',').map(x=>x.trim()).filter(x=>x && !seen[x.toLowerCase()] && (seen[x.toLowerCase()]=1)).slice(0,10);
+  setPopular(list); inp.blur(); renderPopularBox();
+  showToast('✓ Popular searches saved — ab Export for Website karo','ok');
+}
 function getTrending(){return JSON.parse(localStorage.getItem('afx_trend')||'[]');}
 function setTrending(a){afxSet('afx_trend',a);}
 function getOrder(){return JSON.parse(localStorage.getItem('afx_order')||'[]');}
@@ -782,6 +814,7 @@ function removeCategory(id){
 
 /* STATS */
 function renderStats(){
+  try{ renderPopularBox(); }catch(e){}
   const custom=getCustom(), hidden=getHidden(), extras=getExtras(), trend=getTrending();
   const total=allVideos.length+extras.length;
   const customCount=Object.keys(custom).length;
@@ -924,7 +957,7 @@ function exportForWebsite(){
       ['readyPrice','duration','fileSize','aeVersion','plugins','desc','lang'].forEach(k=>{ if(t[k]) o[k]=t[k]; });
       return o;
     });
-  const data={version:2,exportedAt:new Date().toISOString(),categories:getAllCats(),templates:list};
+  const data={version:2,exportedAt:new Date().toISOString(),categories:getAllCats(),popular:getPopular(),templates:list};
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
