@@ -307,6 +307,7 @@ function openDemo(i){
   pvF.src = d.watch ? demo(d.url) : d.url; document.getElementById('pvNew').href = d.url;
   document.getElementById('pvWa').href = wa(`Hi, I want the "${d.name}" scrolling wedding invitation.`);
   pv.classList.add('on'); document.body.style.overflow = 'hidden';
+  window.__pvDesign = d.name;
   if (window.gtag) gtag('event', 'invite_demo_open', { design: d.name });
 }
 function closeDemo(){ pv.classList.remove('on'); pvF.src = 'about:blank'; document.body.style.overflow = ''; }
@@ -314,7 +315,16 @@ grid.addEventListener('click', e => { const s = e.target.closest('[data-share]')
 document.getElementById('pvX').onclick = closeDemo;
 pv.onclick = e => { if (e.target === pv) closeDemo(); };
 addEventListener('keydown', e => { if (e.key === 'Escape'){ closeDemo(); closeShare(); } });
-document.querySelectorAll('a.wa, .btn.wa').forEach(a => a.addEventListener('click', () => { if (window.gtag) gtag('event', 'invite_whatsapp', { from: a.id || 'card' }); }));
+/* 2026-12-16: delegated — cards are re-rendered after invitations.json loads, so per-button listeners were lost on every card "I want this" click */
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.wa, .btn.wa'); if (!a || !window.gtag) return;
+  if (a.id === 'shWa') return;   // share-to-a-friend, already counted as invite_share
+  const card = a.closest('.card'), h = card && card.querySelector('h3');
+  let design = '';
+  if (a.id === 'pvWa') design = window.__pvDesign || '';
+  else if (card) design = (h && h.textContent) || card.id || '';
+  try { gtag('event', 'invite_whatsapp', { from: a.id || 'card', design: String(design).trim().slice(0, 60) }); } catch (x) {}
+});
 </script>
 </body>
 </html>
