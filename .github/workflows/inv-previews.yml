@@ -1,0 +1,44 @@
+name: Web invitation previews
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'invitations.json'
+      - 'scripts/inv-previews.mjs'
+      - '.github/workflows/inv-previews.yml'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Re-capture every design (1 = yes)'
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency: inv-previews
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Capture previews
+        env:
+          FORCE: ${{ github.event.inputs.force }}
+        run: node scripts/inv-previews.mjs
+      - name: Commit previews
+        run: |
+          git config user.name  "og-bot"
+          git config user.email "og-bot@users.noreply.github.com"
+          git add -A inv-previews
+          git diff --cached --quiet || git commit -m "Auto: web invitation previews [skip ci]"
+          git pull --rebase -q || true
+          git push

@@ -76,6 +76,13 @@ a{color:inherit;text-decoration:none}
 .screen iframe{position:absolute;top:0;left:0;width:375px;height:750px;border:0;transform:scale(.4987);transform-origin:0 0;pointer-events:none}
 .screen .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;color:var(--mut);font-size:13px;background:radial-gradient(circle at 50% 30%,#2a2238,#12121c)}
 .screen .ph i{font-style:normal;font-size:28px}
+.screen .shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.screen .shots.n2 img,.screen .shots.n3 img{opacity:0;animation:shf 9s infinite}
+.screen .shots.n2 img{animation-duration:6s}
+.screen .shots img:first-child{opacity:1}
+.screen .shots.n2 img:first-child,.screen .shots.n3 img:first-child{opacity:0}
+@keyframes shf{0%{opacity:0}6%{opacity:1}33%{opacity:1}40%{opacity:0}100%{opacity:0}}
+.screen .tapv{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:20px;backdrop-filter:blur(4px)}
 .screen .tapc{position:absolute;inset:0;z-index:2;cursor:pointer}
 .badge{position:absolute;top:-8px;right:-8px;z-index:4;font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--gold);color:#14100a;padding:5px 10px;border-radius:20px;text-transform:uppercase}
 .badge.b-trending{background:linear-gradient(135deg,#ff7a18,#e0245e);color:#fff}
@@ -232,7 +239,7 @@ function render(){
 grid.innerHTML = DESIGNS.map((d, i) => `
   <div class="card" data-faith="${d.faith}" id="${slug(d.name)}">
     <div class="phone">${d.badge ? `<span class="badge b-${slug(d.badge)}">${/trend/i.test(d.badge)?'🔥 ':''}${esc(d.badge)}</span>` : ''}<div class="screen" data-i="${i}">
-      ${d.url ? `<div class="ph"><i>⏳</i>Loading demo…</div><div class="tapc" data-open="${i}"></div>` : `<div class="ph"><i>📱</i>Demo coming soon<br>Ask us on WhatsApp</div>`}
+      ${d.url ? shotsHTML(d, i) + `<div class="tapc" data-open="${i}"><span class="tapv">▶ Tap for live demo</span></div>` : `<div class="ph"><i>📱</i>Demo coming soon<br>Ask us on WhatsApp</div>`}
     </div></div>
     <h3>${esc(d.name)}</h3><p class="sub">${esc(d.sub)}</p>
     <div class="feat">${d.feats.map(f => `<span>${esc(f)}</span>`).join('')}</div>
@@ -246,7 +253,7 @@ grid.innerHTML = DESIGNS.map((d, i) => `
 /* load each small phone demo only when it scrolls into view (keeps the page light) */
 var io = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return; io.unobserve(e.target);
-  const d = DESIGNS[+e.target.dataset.i]; if (!d.url) return;
+  const d = DESIGNS[+e.target.dataset.i]; if (!d.url || PREV[slug(d.name)]) return;   /* live iframe only when no preview image exists yet */
   const f = document.createElement('iframe'); f.loading = 'lazy'; f.title = d.name; f.src = demo(d.url) + '&mute'; f.setAttribute('tabindex', '-1');
   f.setAttribute('allow', "autoplay 'none'");   // small previews stay silent — music only in the Live demo popup
   f.onload = () => { const p = e.target.querySelector('.ph'); if (p) p.remove(); };
@@ -255,13 +262,23 @@ var io = new IntersectionObserver(es => es.forEach(e => {
 document.querySelectorAll('.screen').forEach(s => io.observe(s));
 }
 
+/* 2026-12-18: cards show light preview images (inv-previews/, made by a GitHub Action) instead of
+   loading every full invite in an iframe — that made the page very slow. */
+let PREV = {};
+function shotsHTML(d, i){
+  const p = PREV[slug(d.name)];
+  if (!p) return `<div class="ph"><i>⏳</i>Loading demo…</div>`;
+  const s = slug(d.name), n = Math.max(1, p.n || 1);
+  return `<div class="shots n${n}">` + Array.from({ length: n }, (_, k) =>
+    `<img src="inv-previews/${s}-${k + 1}.jpg?v=${p.v}" alt="${k ? '' : esc(d.name) + ' preview'}" ${i < 3 && !k ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" style="animation-delay:${k * 3}s">`).join('') + `</div>`;
+}
 setPlans(); render();
-fetch('invitations.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+fetch('inv-previews/index.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(p => { PREV = p || {}; return fetch('invitations.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !Array.isArray(j.designs)) return;
   DESIGNS = j.designs.filter(d => d && d.name && !d.hidden).reverse();   /* newest added shows first */ PRICE = { base: j.basePrice || PRICE.base, rsvp: j.rsvpPrice || PRICE.rsvp };
   setPlans(); render();
   const f = document.querySelector('#filters button.on'); if (f && f.dataset.f !== 'all') f.click();
-}).catch(() => {}).finally(openFromHash);
+}).catch(() => {}); }).finally(openFromHash);
 
 /* shared link: invitations.html#design-name scrolls to that design and opens its live demo */
 function openFromHash(){
