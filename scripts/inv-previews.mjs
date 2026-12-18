@@ -4,7 +4,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
 import sharp from 'sharp';
-const GEN = 2;                               // bump to re-capture every design
+const GEN = 3;                               // bump to re-capture every design
 
 const OUT = 'inv-previews';
 const slug = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -38,7 +38,7 @@ for (const d of want) {
     const picked = [];
     for (const f of [...shots].sort((a, b) => b.score - a.score)) {
       if (picked.length >= KEEP) break;
-      const near = picked.some(p => Math.abs(p.t - f.t) < 3000 && Math.abs(p.score - f.score) < 0.05);
+      const near = picked.some(p => Math.abs(p.score - f.score) < 0.02 || (Math.abs(p.t - f.t) <= 3000 && Math.abs(p.score - f.score) < 0.08));
       if (!near) picked.push(f);
     }
     const best = picked[0];
