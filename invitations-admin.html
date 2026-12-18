@@ -120,7 +120,7 @@ function render(){
     <div class="row3">
       <div><label>Design name</label><input data-f="name" value="${esc(d.name)}"></div>
       <div><label>Price on card (₹, empty = plan price)</label><input data-f="price" type="number" min="0" step="50" value="${esc(d.price ?? '')}"></div>
-      <div><label>Badge (New / Bestseller / empty)</label><input data-f="badge" value="${esc(d.badge)}"></div>
+      <div><label>Badge (New / Trending / Bestseller / empty)</label><input data-f="badge" value="${esc(d.badge)}"></div>
     </div>
     <div class="row">
       <div><label>Short line under the name</label><input data-f="sub" value="${esc(d.sub)}"></div>

@@ -78,6 +78,8 @@ a{color:inherit;text-decoration:none}
 .screen .ph i{font-style:normal;font-size:28px}
 .screen .tapc{position:absolute;inset:0;z-index:2;cursor:pointer}
 .badge{position:absolute;top:-8px;right:-8px;z-index:4;font-size:11px;font-weight:700;letter-spacing:.06em;background:var(--gold);color:#14100a;padding:5px 10px;border-radius:20px;text-transform:uppercase}
+.badge.b-trending{background:linear-gradient(135deg,#ff7a18,#e0245e);color:#fff}
+.badge.b-new{background:linear-gradient(135deg,#2ecc71,#17a589);color:#fff}
 .card h3{font-family:'Cinzel',serif;font-size:19px;text-align:center}
 .card .sub{text-align:center;color:var(--mut);font-size:13.5px;margin-top:2px}
 .feat{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 16px}
@@ -211,7 +213,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:30px 0 50px;bor
 <script>
 /* Prices are NOT shown on this page (2026-11-13) — customers ask on WhatsApp. Designs come from invitations.json — edit them in invitations-admin.html, export, upload. */
 const FALLBACK = {"basePrice": 1500, "rsvpPrice": 2000, "designs": [{"name": "Editorial Chapters", "sub": "Magazine-style photo story", "faith": "hindu", "badge": "New", "url": "https://invites.afterfxtemplates.com/chapters/", "price": 1500, "feats": ["Per-event chapters", "Dress code", "Photo gallery", "Countdown"]}, {"name": "Nikah Floral", "sub": "Your card, as a website", "faith": "muslim", "badge": "New", "url": "", "price": 1500, "feats": ["Cover opens like doors", "Bismillah", "Urdu card", "Hijri date"]}, {"name": "Temple Gopuram", "sub": "South Indian temple story", "faith": "hindu", "badge": "Bestseller", "url": "https://invites.afterfxtemplates.com/sandeep-swetha/", "watch": true, "price": 1500, "feats": ["Temple doors open", "Rising gopuram", "Meet the couple", "RSVP"]}, {"name": "Royal Mandir", "sub": "North Indian palace & temple", "faith": "hindu", "badge": "", "url": "https://invites.afterfxtemplates.com/test/", "price": 1500, "feats": ["Curtain opening", "Peacock events", "Timeline", "Polaroid gallery"]}, {"name": "Chettinad", "sub": "Heritage mansion & courtyard", "faith": "hindu", "badge": "", "url": "", "price": 1500, "feats": ["Mansion entry", "Living scenes", "Venue map", "Countdown"]}, {"name": "Wax Seal", "sub": "Elegant green envelope", "faith": "all", "badge": "", "url": "", "price": 1500, "feats": ["Seal opening", "Scratch to reveal", "Per-event RSVP", "Rings finale"]}, {"name": "Editorial · Muslim", "sub": "Mehendi · Manjha · Nikah · Walima", "faith": "muslim", "badge": "", "url": "", "price": 1500, "feats": ["Bismillah", "Per-event chapters", "Gallery", "Countdown"]}, {"name": "Editorial · Christian", "sub": "Betrothal · Holy Matrimony · Reception", "faith": "christian", "badge": "", "url": "", "price": 1500, "feats": ["Bible verse", "Per-event chapters", "Gallery", "Countdown"]}]};
-let DESIGNS = FALLBACK.designs, PRICE = { base: FALLBACK.basePrice, rsvp: FALLBACK.rsvpPrice };
+let DESIGNS = FALLBACK.designs.slice().reverse(), PRICE = { base: FALLBACK.basePrice, rsvp: FALLBACK.rsvpPrice };
 const WA = '918971738710';
 const wa = t => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -229,7 +231,7 @@ const grid = document.getElementById('grid');
 function render(){
 grid.innerHTML = DESIGNS.map((d, i) => `
   <div class="card" data-faith="${d.faith}" id="${slug(d.name)}">
-    <div class="phone">${d.badge ? `<span class="badge">${esc(d.badge)}</span>` : ''}<div class="screen" data-i="${i}">
+    <div class="phone">${d.badge ? `<span class="badge b-${slug(d.badge)}">${/trend/i.test(d.badge)?'🔥 ':''}${esc(d.badge)}</span>` : ''}<div class="screen" data-i="${i}">
       ${d.url ? `<div class="ph"><i>⏳</i>Loading demo…</div><div class="tapc" data-open="${i}"></div>` : `<div class="ph"><i>📱</i>Demo coming soon<br>Ask us on WhatsApp</div>`}
     </div></div>
     <h3>${esc(d.name)}</h3><p class="sub">${esc(d.sub)}</p>
@@ -256,7 +258,7 @@ document.querySelectorAll('.screen').forEach(s => io.observe(s));
 setPlans(); render();
 fetch('invitations.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j || !Array.isArray(j.designs)) return;
-  DESIGNS = j.designs.filter(d => d && d.name && !d.hidden); PRICE = { base: j.basePrice || PRICE.base, rsvp: j.rsvpPrice || PRICE.rsvp };
+  DESIGNS = j.designs.filter(d => d && d.name && !d.hidden).reverse();   /* newest added shows first */ PRICE = { base: j.basePrice || PRICE.base, rsvp: j.rsvpPrice || PRICE.rsvp };
   setPlans(); render();
   const f = document.querySelector('#filters button.on'); if (f && f.dataset.f !== 'all') f.click();
 }).catch(() => {}).finally(openFromHash);
