@@ -28,7 +28,7 @@ jobs:
           node-version: '20'
       - name: Install Playwright
         run: |
-          npm i --no-save playwright@1
+          npm i --no-save playwright@1 sharp
           npx playwright install --with-deps chromium
       - name: Capture previews
         env:
