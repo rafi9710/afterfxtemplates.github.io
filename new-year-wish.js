@@ -1,18 +1,21 @@
 /* ===== NEW YEAR WISH (added 2026-12-24) =====
    A greeting shown ONLY on 1 January (India time) and ONLY once per visitor (per browser).
    Works every year by itself: the year in the text and in the "seen" key is automatic.
-   Preview on any day: add ?nywish=1 to the page address (does not count as "seen"). */
+   Also: on 31 December (India time) the home page hero shows a live countdown. At 12:00 it goes
+   away and the wish opens by itself for anyone still on the site.
+   Preview on any day: ?nywish=1 = the wish, ?nycount=1 = the countdown (neither counts as "seen"). */
 (function () {
   var preview = /[?&]nywish=1(&|$)/.test(location.search);
   function ist() { return new Date(Date.now() + 5.5 * 3600e3); }          // read with getUTC*
   function isDay() { var d = ist(); return d.getUTCMonth() === 0 && d.getUTCDate() === 1; }
-  if (!preview && !isDay()) return;
+  function isEve() { var d = ist(); return d.getUTCMonth() === 11 && d.getUTCDate() === 31; }
+  var countPreview = /[?&]nycount=1(&|$)/.test(location.search);
+  if (!preview && !countPreview && !isDay() && !isEve()) return;
 
   var year = ist().getUTCFullYear();
-  if (preview && ist().getUTCMonth() === 11) year++;                       // December preview = coming year
+  if (ist().getUTCMonth() === 11) year++;                                  // in December = the coming year
   var KEY = 'afx_ny_wish_' + year;
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } } // no storage = can't promise "once", so stay quiet
-  if (!preview && seen()) return;
 
   var pop = null;
 
@@ -124,10 +127,54 @@
   });
 
   /* 1.5s after load; if the visitor is busy (cart, payment...), wait until they are done */
-  (function wait(ms) {
+  function wait(ms) {
     setTimeout(function () {
+      if (pop) return;
       if (!preview && (seen() || !isDay())) return;
       if (busy()) wait(1500); else open();
     }, ms);
-  })(1500);
+  }
+
+  /* 31 December: countdown in the home page hero, in place of the small festive ribbon */
+  function countdown() {
+    var hero = document.querySelector('.hero'), box = null, u = [];
+    var end = countPreview && !isEve()
+      ? (Math.floor((Date.now() + 5.5 * 3600e3) / 864e5) + 1) * 864e5 - 5.5 * 3600e3   // preview: tonight 12:00
+      : Date.UTC(year, 0, 1) - 5.5 * 3600e3;
+    if (hero) {
+      var st = document.createElement('style');
+      st.textContent =
+        '.hero.ny-on .fx-rib{display:none}' +
+        '#nyCount{box-sizing:border-box;margin:0 auto 24px;padding:16px 26px 14px;max-width:100%;border:1px solid var(--gb,rgba(201,168,76,.3));border-radius:14px;background:linear-gradient(135deg,rgba(201,168,76,.16),rgba(201,168,76,.05));text-align:center;font-family:"DM Sans",system-ui,sans-serif;color:var(--tx,#eee)}' +
+        '#nyCount .nc-t{font:600 15px/1.4 Cinzel,Georgia,serif;letter-spacing:.05em;color:var(--gold,#C9A84C)}' +
+        '#nyCount .nc-r{display:flex;justify-content:center;gap:10px;margin:10px 0 8px}' +
+        '#nyCount .nc-u{width:74px;padding:9px 0 8px;border-radius:9px;background:var(--bg2,#12121c);border:1px solid var(--gb,rgba(201,168,76,.3))}' +
+        '#nyCount .nc-u b{display:block;font:700 32px/1 "DM Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold,#C9A84C)}' +
+        '#nyCount .nc-u span{display:block;margin-top:5px;font-size:12px;opacity:.75}' +
+        '#nyCount .nc-s{font-size:13.5px;opacity:.85}' +
+        '@media(max-width:480px){#nyCount{padding:14px 16px 12px}#nyCount .nc-u{width:66px}#nyCount .nc-u b{font-size:27px}}';
+      document.head.appendChild(st);
+      box = document.createElement('div'); box.id = 'nyCount'; box.setAttribute('role', 'timer'); box.setAttribute('aria-label', 'Countdown to New Year ' + year);
+      box.innerHTML = '<div class="nc-t">We are counting down to ' + year + '</div><div class="nc-r">' +
+        ['Hours', 'Minutes', 'Seconds'].map(function (n) { return '<div class="nc-u"><b>00</b><span>' + n + '</span></div>'; }).join('') +
+        '</div><div class="nc-s">Welcome the New Year with us 🎉</div>';
+      hero.insertBefore(box, hero.firstChild); hero.classList.add('ny-on');
+      u = box.querySelectorAll('b');
+    }
+    function tick() {
+      var s = Math.ceil((end - Date.now()) / 1000);
+      if (s <= 0) {
+        clearInterval(iv);
+        if (box) { box.remove(); hero.classList.remove('ny-on'); }
+        if (countPreview && !preview) preview = true;                        // preview also shows what happens at 12:00
+        wait(300); return;
+      }
+      [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].forEach(function (v, i) {
+        if (u[i]) { v = (v < 10 ? '0' : '') + v; if (u[i].textContent !== v) u[i].textContent = v; }
+      });
+    }
+    var iv = setInterval(tick, 1000); tick();
+  }
+
+  if (preview || (isDay() && !countPreview)) wait(1500); else countdown();
 })();
