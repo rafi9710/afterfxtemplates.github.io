@@ -229,6 +229,7 @@ AfterFX Templates — Mohammad Rafi, VFX &amp; Motion Graphics Artist, Bengaluru
 <a href="${BASE}/terms.html">Terms</a> · <a href="${BASE}/privacy.html">Privacy</a> ·
 <a href="https://wa.me/${WA}">WhatsApp</a>
 </div></footer>
+<script src="/new-year-wish.js" defer></script>
 </body>
 </html>`;
 }

@@ -4150,7 +4150,7 @@ window.addEventListener('load',function(){
 
   function open() {
     if (document.querySelector('.wo')) return;   // wishlist bundle nudge is already showing
-    if (document.querySelector('#qfOv.on, #overlay.on')) return;   // quote form / cart is open — don't cover it (2026-12-13)
+    if (document.querySelector('#qfOv.on, #overlay.on, #nyPop')) return;   // quote form / cart is open — don't cover it (2026-12-13)
     POP.hidden = false;
     requestAnimationFrame(function () { POP.classList.add('show'); });
     document.body.style.overflow = 'hidden';
@@ -4471,5 +4471,6 @@ body:has(#overlay.on) #fxGift, body.pb-open #fxGift, body:has(#bundleNudge.show)
 })();
 </script>
 <!-- ===== /FESTIVAL OFFER GIFT BOX ===== -->
+<script src="/new-year-wish.js" defer></script>
 </body>
 </html>
