@@ -104,7 +104,8 @@
       if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === btn ? el.querySelector('.ny-x') : btn).focus(); }
     }
     document.addEventListener('keydown', key);
-    btn.onclick = close; el.querySelector('.ny-x').onclick = close;
+    btn.onclick = function () { try { if (!preview) gtag('event', 'ny_wish_reply'); } catch (e) {} close(); };
+    el.querySelector('.ny-x').onclick = close;
     el.addEventListener('click', function (e) { if (e.target === el) close(); });
     void el.offsetWidth; el.classList.add('on'); el.querySelector('.ny-c').focus({ preventScroll: true });
     fireworks(el.querySelector('canvas'));
