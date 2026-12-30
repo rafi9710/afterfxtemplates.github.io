@@ -701,6 +701,7 @@ footer p{font-size:12px;color:var(--mt);letter-spacing:.5px;margin-bottom:4px;}
 .okdl-row img{width:62px;height:38px;object-fit:cover;border-radius:5px;flex:none}
 .okdl-t{flex:1;min-width:0}.okdl-t b{display:block;color:var(--tx);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.okdl-t span{color:var(--mt);font-size:11px}
 .okdl-b{flex:none;background:linear-gradient(135deg,#C9A84C,#a6852f);color:#0a0a12;font-weight:700;font-size:12px;padding:9px 12px;border-radius:7px;text-decoration:none}
+.okdl-b.done{background:transparent;border:1px solid var(--green);color:var(--green);padding:8px 11px}
 .okdl-m{flex:none;color:var(--mt);font-size:11px}
 .okdl-tip{color:var(--mt);font-size:11px;line-height:1.5;margin:8px 0 0}
 
@@ -2717,7 +2718,7 @@ function okLoadLinks(oid, pid, bought){
       const v=(typeof videos!=='undefined'&&Array.isArray(videos))?videos.find(x=>String(x.id)===String(it.id)):null;
       const t=it.title||(v&&v.title)||'Template', th=it.thumb||(v&&v.thumb)||'', link=map[it.id]||'';
       const safe=/^https:\/\/(drive|docs)\.google\.com\//.test(link)?link:'';
-      return `<div class="okdl-row">${th?`<img src="${esc(th)}" alt="">`:''}<div class="okdl-t"><b>${esc(t)}</b><span>After Effects project</span></div>${safe?`<a class="okdl-b" href="${esc(safe)}" target="_blank" rel="noopener" onclick="if(typeof gtag==='function'){try{gtag('event','success_download')}catch(e){}}">⬇ Download</a>`:`<span class="okdl-m">Sent by email</span>`}</div>`;
+      return `<div class="okdl-row">${th?`<img src="${esc(th)}" alt="">`:''}<div class="okdl-t"><b>${esc(t)}</b><span>After Effects project</span></div>${safe?`<a class="okdl-b" href="${esc(safe)}" target="_blank" rel="noopener" onclick="this.classList.add('done');this.textContent='✓ Done';if(typeof gtag==='function'){try{gtag('event','success_download')}catch(e){}}">⬇ Download</a>`:`<span class="okdl-m">Sent by email</span>`}</div>`;
     }).join('')+'<p class="okdl-tip">Tap Download and save the file now. The same links are in your email too.</p>';
   };
   const giveUp=()=>{ box.className='okdl-wait'; box.innerHTML='Your links are on the way to your email (check Spam / Promotions too). Not received in 10 minutes? WhatsApp us with Order ID <b>'+esc(oid)+'</b>.'; };
