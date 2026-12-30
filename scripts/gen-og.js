@@ -92,6 +92,11 @@ const INTRO = {
 // Real buyer questions. Google can show these directly under the result, which
 // makes the listing taller and answers the "do I need After Effects?" doubt
 // before the click. Answers must match what the page actually sells.
+/* After Effects version comes from the admin "aeVersion" field (e.g. "2026"); blank or 2020 = the usual CC 2020 */
+const aeYear = t => { const m = String((t && t.aeVersion) || '').match(/20\d\d/); return m ? +m[0] : 2020; };
+const aeName = y => y > 2020 ? 'After Effects ' + y : 'After Effects CC 2020';
+/* descriptions are often written with "CC 2020" even when the template needs a newer version */
+const aeFixDesc = (t, d) => aeYear(t) > 2020 ? String(d).replace(/After Effects(?: CC)? 20\d\d/gi, aeName(aeYear(t))) : d;
 function faqFor(t, label) {
   const service = isService(t);
   const price = priceOf(t);
@@ -102,7 +107,7 @@ function faqFor(t, label) {
       'No. This one is a done-for-you video. You send us the names, date and venue on WhatsApp and we personalise the video and send you the finished file, ready to share.']);
   } else {
     q.push(['Do I need After Effects to use this template?',
-      'Yes. This is an editable Adobe After Effects project file, so you need After Effects CC 2020 or above to open it and render your video. If you do not use After Effects, message us on WhatsApp and we can personalise it for you instead.']);
+      'Yes. This is an editable Adobe After Effects project file, so you need ' + aeName(aeYear(t)) + ' or above to open it and render your video. If you do not use After Effects, message us on WhatsApp and we can personalise it for you instead.']);
     q.push(['What is included in the download?',
       'The After Effects project file, the fonts used in the design, PNG footage, audio and music files, Telugu and English PSD files, and the remaining design assets.']);
     q.push(['Can I change the names, date and venue?',
@@ -254,7 +259,7 @@ for (const c of cats) {
     const price = priceOf(t);
     const img = esc(imageFor(t));
     const url = `${BASE}/t/${t.id}/`;
-    const own = String(t.desc || '').trim();
+    const own = aeFixDesc(t, String(t.desc || '').trim());
     const lede = own || `${t.title} — an editable After Effects invitation video template for ${label.toLowerCase()} celebrations. ${LANGS[t.lang] ? LANGS[t.lang] + ' text' : 'Telugu and English text support'}, ${orientOf(t).toLowerCase()} output, with every font, audio file, PNG asset and PSD included.`;
     const metaDesc = esc(lede.length > 155 ? lede.slice(0, 150).replace(/\s\S*$/, '') + '…' : lede);
 
